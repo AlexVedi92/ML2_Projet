@@ -20,6 +20,7 @@ Le format sera type/partie/détail
 - feat : ajout d'une feature
 - fix : debugging
 - chore : tâche hors code 
+- test : testing de fonctions
 ### Partie
 Concerne la partie du projet concernée : analyse univariée, interface, docker...
 ### Détail
