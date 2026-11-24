@@ -17,6 +17,9 @@
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
+  <!-- Three.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
   <style>
     * {
       box-sizing: border-box;
@@ -27,25 +30,40 @@
       margin: 0;
       padding: 0;
       min-height: 100%;
-      background-color: #090d16;
+      background-color: #060911;
       color: #f1f5f9;
       overflow-x: hidden;
     }
 
-    /* Carte principale sobre sans fond animé */
+    /* Canvas 3D plein écran en arrière-plan */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      display: block;
+      pointer-events: none;
+    }
+
+    /* Carte principale semi-transparente laissant voir les planètes 3D */
     .surface-panel {
-      background-color: #111827;
-      border: 1px solid #1f2937;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      position: relative;
+      z-index: 10;
+      background-color: rgba(17, 24, 39, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
     }
 
     .surface-subcard {
-      background-color: #0b1120;
-      border: 1px solid #1e293b;
+      background-color: rgba(11, 17, 32, 0.78);
+      border: 1px solid rgba(30, 41, 59, 0.95);
     }
 
     input[type="number"], input[type="text"], input[type="url"], select {
-      background-color: #0b1120;
+      background-color: rgba(11, 17, 32, 0.9);
       border: 1px solid #334155;
       color: #f8fafc;
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
@@ -76,8 +94,11 @@
 </head>
 <body class="antialiased selection:bg-sky-500 selection:text-slate-950">
 
-  <!-- Notification flottante (remplace alert()) -->
-  <div id="toast-banner" class="fixed top-4 right-4 z-50 hidden max-w-sm rounded-xl bg-slate-900 border border-slate-700 border-l-4 border-l-sky-400 px-4 py-3 text-sm text-slate-100 shadow-2xl">
+  <!-- Scène 3D en arrière-plan -->
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- Notification flottante -->
+  <div id="toast-banner" class="fixed top-4 right-4 z-50 hidden max-w-sm rounded-xl bg-slate-900/95 backdrop-blur border border-slate-700 border-l-4 border-l-sky-400 px-4 py-3 text-sm text-slate-100 shadow-2xl">
     <div class="flex items-start justify-between gap-3">
       <p id="toast-message" class="leading-snug"></p>
       <button type="button" onclick="hideToast()" class="text-slate-400 hover:text-white text-xs p-1">✕</button>
@@ -85,11 +106,11 @@
   </div>
 
   <!-- Conteneur Principal Centré -->
-  <main class="min-h-screen w-full flex flex-col items-center justify-center p-4 sm:p-6 lg:p-10">
+  <main class="relative z-10 min-h-screen w-full flex flex-col items-center justify-center p-4 sm:p-6 lg:p-10">
     <div class="w-full max-w-4xl surface-panel rounded-2xl overflow-hidden">
 
       <!-- En-tête du Questionnaire -->
-      <header class="p-5 sm:p-7 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <header class="p-5 sm:p-7 border-b border-slate-800/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div class="flex items-center gap-3">
           <div class="h-11 w-11 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-xl text-sky-300 shrink-0">
             🪐
@@ -104,12 +125,19 @@
           </div>
         </div>
 
-        <!-- Statut de connexion au Back-End Python -->
+        <!-- Statut de connexion au Back-End Python + Contrôle du fond 3D -->
         <div class="flex flex-col items-start sm:items-end gap-1.5">
-          <span id="api-status-badge" class="inline-flex items-center gap-2 rounded-full bg-slate-800/90 border border-slate-700 px-3 py-1 text-xs font-medium text-slate-300">
-            <span class="h-2 w-2 rounded-full bg-amber-400"></span>
-            Front-end prêt • Back-end Python
-          </span>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-toggle-3d" type="button" onclick="toggleScene3D()"
+              class="inline-flex items-center gap-1.5 rounded-full bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 px-3 py-1 text-xs font-medium text-sky-300 transition cursor-pointer">
+              <span id="dot-3d" class="h-2 w-2 rounded-full bg-sky-400"></span>
+              Fond 3D : Actif
+            </button>
+            <span id="api-status-badge" class="inline-flex items-center gap-2 rounded-full bg-slate-800/90 border border-slate-700 px-3 py-1 text-xs font-medium text-slate-300">
+              <span class="h-2 w-2 rounded-full bg-amber-400"></span>
+              Front-end prêt • Back-end Python
+            </span>
+          </div>
           <div class="flex items-center gap-1.5">
             <label for="api-url-input" class="text-[11px] text-slate-400">URL API :</label>
             <input id="api-url-input" type="url" value="http://localhost:8000"
@@ -120,7 +148,7 @@
 
       <!-- Barre de sélection des modes -->
       <div class="px-5 sm:px-7 pt-5">
-        <div class="grid grid-cols-2 gap-2 rounded-xl bg-slate-950 p-1.5 border border-slate-800">
+        <div class="grid grid-cols-2 gap-2 rounded-xl bg-slate-950/90 p-1.5 border border-slate-800">
           <button id="tab-manual" type="button" onclick="switchMode('manual')"
             class="rounded-lg py-2.5 px-4 text-xs sm:text-sm font-semibold transition-all bg-sky-500 text-slate-950 shadow">
             Saisie manuelle (1 planète)
@@ -145,19 +173,19 @@
             <span class="text-xs font-medium text-slate-400">Exemples rapides :</span>
             <div class="flex flex-wrap gap-2">
               <button type="button" onclick="applyPreset('Terre', 1.00, 1.00, 255.00, 1.00, 365.25, '1')"
-                class="rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition">
+                class="rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition">
                 Terre
               </button>
               <button type="button" onclick="applyPreset('Proxima Cen b', 1.08, 1.07, 234.00, 0.65, 11.19, '1')"
-                class="rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition">
+                class="rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition">
                 Proxima Cen b
               </button>
               <button type="button" onclick="applyPreset('Kepler-186 f', 1.17, 1.44, 188.00, 0.29, 129.95, '1')"
-                class="rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition">
+                class="rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition">
                 Kepler-186 f
               </button>
               <button type="button" onclick="applyPreset('Vénus', 0.95, 0.82, 232.00, 1.91, 224.70, '0')"
-                class="rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition">
+                class="rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition">
                 Vénus
               </button>
             </div>
@@ -180,7 +208,7 @@
                 Rayon (<code class="text-sky-300">P_RADIUS</code>, R⊕)
               </label>
               <input id="p_radius" type="number" step="0.01" min="0.01" max="50.00" value="1.08" required
-                onblur="formatToTwoDecimals(this)" onchange="formatToTwoDecimals(this)"
+                onblur="formatToTwoDecimals(this)" onchange="formatToTwoDecimals(this); syncTargetPlanet3D()"
                 class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
             </div>
 
@@ -190,7 +218,7 @@
                 Masse (<code class="text-sky-300">P_MASS</code>, M⊕)
               </label>
               <input id="p_mass" type="number" step="0.01" min="0.01" max="10000.00" value="1.07" required
-                onblur="formatToTwoDecimals(this)" onchange="formatToTwoDecimals(this)"
+                onblur="formatToTwoDecimals(this)" onchange="formatToTwoDecimals(this); syncTargetPlanet3D()"
                 class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
             </div>
 
@@ -200,7 +228,7 @@
                 Température d'équilibre (<code class="text-sky-300">P_TEMP_EQUIL</code>, K)
               </label>
               <input id="p_temp_equil" type="number" step="0.01" min="1.00" max="5000.00" value="234.00" required
-                onblur="formatToTwoDecimals(this)" onchange="formatToTwoDecimals(this)"
+                onblur="formatToTwoDecimals(this)" onchange="formatToTwoDecimals(this); syncTargetPlanet3D()"
                 class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
             </div>
 
@@ -210,7 +238,7 @@
                 Flux stellaire (<code class="text-sky-300">P_FLUX</code>, S⊕)
               </label>
               <input id="p_flux" type="number" step="0.01" min="0.01" max="5000.00" value="0.65" required
-                onblur="formatToTwoDecimals(this)" onchange="formatToTwoDecimals(this)"
+                onblur="formatToTwoDecimals(this)" onchange="formatToTwoDecimals(this); syncTargetPlanet3D()"
                 class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
             </div>
 
@@ -220,7 +248,7 @@
                 Période orbitale (<code class="text-sky-300">P_PERIOD</code>, jours)
               </label>
               <input id="p_period" type="number" step="0.01" min="0.01" max="100000.00" value="11.19" required
-                onblur="formatToTwoDecimals(this)" onchange="formatToTwoDecimals(this)"
+                onblur="formatToTwoDecimals(this)" onchange="formatToTwoDecimals(this); syncTargetPlanet3D()"
                 class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
             </div>
 
@@ -241,7 +269,7 @@
           <!-- Boutons d'action -->
           <div class="flex flex-col sm:flex-row items-center justify-end gap-3 pt-2">
             <button type="button" onclick="resetManualForm()"
-              class="w-full sm:w-auto rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-200 transition">
+              class="w-full sm:w-auto rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-200 transition">
               Réinitialiser
             </button>
             <button id="btn-submit-manual" type="submit"
@@ -256,7 +284,7 @@
         <!-- =============================================================== -->
         <div id="file-section" class="hidden space-y-5">
           <div id="dropzone"
-            class="rounded-2xl border-2 border-dashed border-slate-700 hover:border-sky-400 bg-slate-950/70 p-7 text-center transition cursor-pointer"
+            class="rounded-2xl border-2 border-dashed border-slate-700 hover:border-sky-400 bg-slate-950/75 p-7 text-center transition cursor-pointer"
             onclick="document.getElementById('file-input').click()"
             ondragover="handleDragOver(event)"
             ondragleave="handleDragLeave(event)"
@@ -292,13 +320,13 @@
           <div id="table-wrapper" class="hidden surface-subcard rounded-xl overflow-hidden">
             <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
               <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                Aperçu des données
+                Aperçu des données (cliquez une ligne pour la visualiser en 3D)
               </span>
               <span id="table-count" class="text-xs text-slate-400">0 ligne</span>
             </div>
             <div class="overflow-x-auto max-h-80">
               <table class="w-full text-left border-collapse text-xs">
-                <thead class="bg-slate-900 text-slate-300 sticky top-0">
+                <thead class="bg-slate-900/95 text-slate-300 sticky top-0">
                   <tr>
                     <th class="py-2.5 px-3 font-semibold border-b border-slate-800">P_NAME</th>
                     <th class="py-2.5 px-3 font-semibold border-b border-slate-800 text-right">P_RADIUS (R⊕)</th>
@@ -329,22 +357,22 @@
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div class="rounded-xl bg-slate-950 p-3.5 border border-slate-800">
+            <div class="rounded-xl bg-slate-950/90 p-3.5 border border-slate-800">
               <span class="block text-[11px] text-slate-400">Classification / Statut</span>
               <span id="out-statut" class="mt-1 block text-sm sm:text-base font-bold text-sky-300">—</span>
             </div>
-            <div class="rounded-xl bg-slate-950 p-3.5 border border-slate-800">
+            <div class="rounded-xl bg-slate-950/90 p-3.5 border border-slate-800">
               <span class="block text-[11px] text-slate-400">Score / Indice ESI</span>
               <span id="out-score" class="mt-1 block text-sm sm:text-base font-bold font-mono text-white">—</span>
             </div>
-            <div class="rounded-xl bg-slate-950 p-3.5 border border-slate-800">
+            <div class="rounded-xl bg-slate-950/90 p-3.5 border border-slate-800">
               <span class="block text-[11px] text-slate-400">Planète / Lot traité</span>
               <span id="out-target" class="mt-1 block text-sm sm:text-base font-semibold text-slate-200 truncate">—</span>
             </div>
           </div>
 
           <!-- Récapitulatif JSON formaté à 2 décimales envoyé au back-end -->
-          <div class="rounded-xl bg-slate-950 p-3.5 border border-slate-800">
+          <div class="rounded-xl bg-slate-950/90 p-3.5 border border-slate-800">
             <div class="flex items-center justify-between mb-1.5">
               <span class="text-[11px] font-medium text-slate-400">Payload formaté (prêt pour FastAPI / Flask) :</span>
               <button type="button" onclick="copyPayload()" class="text-[11px] text-sky-400 hover:text-sky-300 font-medium">
@@ -361,6 +389,320 @@
 
   <script>
     // =========================================================================
+    // 0. SCÈNE 3D THREE.JS (SYSTÈME PLANÉTAIRE EN ARRIÈRE-PLAN)
+    // =========================================================================
+    let scene3DEnabled = true;
+    let scene, camera, renderer, starSystemGroup, targetPlanetMesh, targetAtmosphereMesh, targetCloudsMesh;
+    const orbitingPlanets = [];
+    let mouseX = 0;
+    let mouseY = 0;
+
+    function createPlanetTexture(type) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 256;
+      const ctx = canvas.getContext("2d");
+
+      const palettes = {
+        temperate: { base: "#1d4ed8", land: "#15803d", accent: "#0ea5e9", pole: "#f8fafc" },
+        ice:       { base: "#93c5fd", land: "#e0f2fe", accent: "#38bdf8", pole: "#ffffff" },
+        arid:      { base: "#b45309", land: "#d97706", accent: "#f59e0b", pole: "#fde68a" },
+        lava:      { base: "#450a0a", land: "#7f1d1d", accent: "#f97316", pole: "#dc2626" },
+        gas:       { base: "#312e81", land: "#4f46e5", accent: "#818cf8", pole: "#c7d2fe" }
+      };
+      const pal = palettes[type] || palettes.temperate;
+
+      ctx.fillStyle = pal.base;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Bandes / masses continentales procédurales
+      for (let i = 0; i < 42; i++) {
+        const x = (Math.sin(i * 19.3) * 0.5 + 0.5) * canvas.width;
+        const y = (Math.cos(i * 7.7) * 0.5 + 0.5) * canvas.height;
+        const rx = 18 + (i % 7) * 11;
+        const ry = type === "gas" ? 6 + (i % 4) * 3 : 12 + (i % 5) * 9;
+
+        ctx.beginPath();
+        ctx.fillStyle = i % 3 === 0 ? pal.accent : pal.land;
+        ctx.globalAlpha = type === "gas" ? 0.55 : 0.72;
+        ctx.ellipse(x, y, rx, ry, (i % 5) * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Calottes polaires
+      ctx.globalAlpha = 0.85;
+      ctx.fillStyle = pal.pole;
+      ctx.fillRect(0, 0, canvas.width, 16);
+      ctx.fillRect(0, canvas.height - 16, canvas.width, 16);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.ClampToEdgeWrapping;
+      return texture;
+    }
+
+    function createCloudTexture() {
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 256;
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (let i = 0; i < 55; i++) {
+        const x = (Math.sin(i * 12.1) * 0.5 + 0.5) * canvas.width;
+        const y = (Math.cos(i * 9.4) * 0.5 + 0.5) * canvas.height;
+        ctx.beginPath();
+        ctx.fillStyle = "rgba(255, 255, 255, 0.28)";
+        ctx.ellipse(x, y, 28 + (i % 6) * 10, 5 + (i % 3) * 3, 0.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function createOrbitRing(radius, color = 0x38bdf8, opacity = 0.18) {
+      const points = [];
+      const segments = 128;
+      for (let i = 0; i <= segments; i++) {
+        const theta = (i / segments) * Math.PI * 2;
+        points.push(new THREE.Vector3(Math.cos(theta) * radius, 0, Math.sin(theta) * radius));
+      }
+      const geometry = new THREE.BufferGeometry().setFromPoints(points);
+      const material = new THREE.LineBasicMaterial({ color, transparent: true, opacity });
+      return new THREE.Line(geometry, material);
+    }
+
+    function initScene3D() {
+      const canvas = document.getElementById("bg-canvas");
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x060911, 0.011);
+
+      camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 400);
+      camera.position.set(0, 14, 34);
+      camera.lookAt(0, 0, 0);
+
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setClearColor(0x060911, 1);
+
+      // Lumières
+      const ambientLight = new THREE.AmbientLight(0x334155, 0.95);
+      scene.add(ambientLight);
+
+      const starLight = new THREE.PointLight(0xfff1c1, 2.6, 160);
+      starLight.position.set(-14, 4, -10);
+      scene.add(starLight);
+
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.65);
+      rimLight.position.set(20, 15, 20);
+      scene.add(rimLight);
+
+      // Champ d'étoiles en arrière-plan
+      const starCount = 1600;
+      const starPositions = new Float32Array(starCount * 3);
+      for (let i = 0; i < starCount * 3; i += 3) {
+        starPositions[i] = (Math.random() - 0.5) * 260;
+        starPositions[i + 1] = (Math.random() - 0.5) * 180;
+        starPositions[i + 2] = (Math.random() - 0.5) * 260;
+      }
+      const starGeo = new THREE.BufferGeometry();
+      starGeo.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
+      const starMat = new THREE.PointsMaterial({ color: 0xe2e8f0, size: 0.42, transparent: true, opacity: 0.8 });
+      scene.add(new THREE.Points(starGeo, starMat));
+
+      starSystemGroup = new THREE.Group();
+      starSystemGroup.rotation.x = 0.24;
+      starSystemGroup.rotation.z = -0.08;
+      scene.add(starSystemGroup);
+
+      // Étoile hôte lumineuse
+      const sunGroup = new THREE.Group();
+      sunGroup.position.set(-14, 2, -10);
+      const sunMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(3.2, 32, 32),
+        new THREE.MeshBasicMaterial({ color: 0xfde68a })
+      );
+      const sunHalo = new THREE.Mesh(
+        new THREE.SphereGeometry(4.4, 32, 32),
+        new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.22 })
+      );
+      sunGroup.add(sunMesh, sunHalo);
+      starSystemGroup.add(sunGroup);
+
+      // Planète principale étudiée (au premier plan à droite)
+      const targetGroup = new THREE.Group();
+      targetGroup.position.set(11.5, -1.5, 8.5);
+      targetPlanetMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(3.1, 48, 48),
+        new THREE.MeshStandardMaterial({
+          map: createPlanetTexture("temperate"),
+          roughness: 0.72,
+          metalness: 0.08
+        })
+      );
+      targetCloudsMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(3.18, 48, 48),
+        new THREE.MeshStandardMaterial({
+          map: createCloudTexture(),
+          transparent: true,
+          opacity: 0.65,
+          depthWrite: false
+        })
+      );
+      targetAtmosphereMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(3.45, 48, 48),
+        new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          transparent: true,
+          opacity: 0.16,
+          side: THREE.BackSide
+        })
+      );
+      targetGroup.add(targetPlanetMesh, targetCloudsMesh, targetAtmosphereMesh);
+      starSystemGroup.add(targetGroup);
+
+      // Autres planètes du système en orbite autour de l'étoile
+      const backgroundPlanetsConfig = [
+        { radius: 0.85, distance: 7.5,  speed: 0.008, angle: 0.6, type: "lava",      ring: false },
+        { radius: 1.25, distance: 12.0, speed: 0.005, angle: 2.3, type: "temperate", ring: false },
+        { radius: 1.95, distance: 18.5, speed: 0.003, angle: 4.1, type: "gas",       ring: true  },
+        { radius: 1.15, distance: 25.0, speed: 0.002, angle: 5.4, type: "ice",       ring: false }
+      ];
+
+      backgroundPlanetsConfig.forEach(cfg => {
+        const orbitLine = createOrbitRing(cfg.distance, 0x38bdf8, 0.14);
+        orbitLine.position.copy(sunGroup.position);
+        starSystemGroup.add(orbitLine);
+
+        const pivot = new THREE.Group();
+        pivot.position.copy(sunGroup.position);
+
+        const planet = new THREE.Mesh(
+          new THREE.SphereGeometry(cfg.radius, 32, 32),
+          new THREE.MeshStandardMaterial({
+            map: createPlanetTexture(cfg.type),
+            roughness: 0.78,
+            metalness: 0.05
+          })
+        );
+        planet.position.set(Math.cos(cfg.angle) * cfg.distance, 0, Math.sin(cfg.angle) * cfg.distance);
+
+        if (cfg.ring) {
+          const ringGeo = new THREE.RingGeometry(cfg.radius * 1.45, cfg.radius * 2.25, 48);
+          const ringMat = new THREE.MeshBasicMaterial({
+            color: 0x93c5fd,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.35
+          });
+          const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+          ringMesh.rotation.x = Math.PI / 2.4;
+          planet.add(ringMesh);
+        }
+
+        pivot.add(planet);
+        starSystemGroup.add(pivot);
+        orbitingPlanets.push({ pivot, planet, speed: cfg.speed });
+      });
+
+      window.addEventListener("resize", onWindowResize);
+      window.addEventListener("mousemove", (e) => {
+        mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+        mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+      });
+
+      animate3D();
+    }
+
+    /**
+     * Met à jour la planète 3D principale en fonction des valeurs du formulaire
+     */
+    function syncTargetPlanet3D(customData = null) {
+      if (!targetPlanetMesh) return;
+
+      const r = customData
+        ? roundCenti(customData.P_RADIUS, 1.00)
+        : roundCenti(document.getElementById("p_radius").value, 1.00);
+      const teq = customData
+        ? roundCenti(customData.P_TEMP_EQUIL, 255.00)
+        : roundCenti(document.getElementById("p_temp_equil").value, 255.00);
+
+      // Échelle visuelle bornée entre 0.65 et 1.55
+      const scale = Math.min(1.55, Math.max(0.65, 0.75 + r * 0.25));
+      targetPlanetMesh.scale.setScalar(scale);
+      targetCloudsMesh.scale.setScalar(scale * 1.025);
+      targetAtmosphereMesh.scale.setScalar(scale * 1.11);
+
+      // Choix de la texture selon la température d'équilibre et le rayon
+      let planetType = "temperate";
+      let atmoColor = 0x38bdf8;
+      if (r > 2.4) {
+        planetType = "gas";
+        atmoColor = 0x818cf8;
+      } else if (teq < 210) {
+        planetType = "ice";
+        atmoColor = 0xbae6fd;
+      } else if (teq > 360) {
+        planetType = "lava";
+        atmoColor = 0xf97316;
+      } else if (teq > 305) {
+        planetType = "arid";
+        atmoColor = 0xfbbf24;
+      }
+
+      targetPlanetMesh.material.map = createPlanetTexture(planetType);
+      targetPlanetMesh.material.needsUpdate = true;
+      targetAtmosphereMesh.material.color.setHex(atmoColor);
+    }
+
+    function toggleScene3D() {
+      scene3DEnabled = !scene3DEnabled;
+      const canvas = document.getElementById("bg-canvas");
+      const btn = document.getElementById("btn-toggle-3d");
+
+      if (scene3DEnabled) {
+        canvas.style.display = "block";
+        btn.innerHTML = `<span class="h-2 w-2 rounded-full bg-sky-400"></span> Fond 3D : Actif`;
+        btn.className = "inline-flex items-center gap-1.5 rounded-full bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 px-3 py-1 text-xs font-medium text-sky-300 transition cursor-pointer";
+      } else {
+        canvas.style.display = "none";
+        btn.innerHTML = `<span class="h-2 w-2 rounded-full bg-slate-500"></span> Fond 3D : Masqué`;
+        btn.className = "inline-flex items-center gap-1.5 rounded-full bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-3 py-1 text-xs font-medium text-slate-300 transition cursor-pointer";
+      }
+    }
+
+    function onWindowResize() {
+      if (!camera || !renderer) return;
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
+
+    function animate3D() {
+      requestAnimationFrame(animate3D);
+      if (!scene3DEnabled || !renderer) return;
+
+      if (targetPlanetMesh) {
+        targetPlanetMesh.rotation.y += 0.0025;
+        targetCloudsMesh.rotation.y += 0.0034;
+      }
+
+      orbitingPlanets.forEach(item => {
+        item.pivot.rotation.y += item.speed;
+        item.planet.rotation.y += 0.006;
+      });
+
+      // Parallaxe douce à la souris
+      camera.position.x += (mouseX * 2.2 - camera.position.x) * 0.03;
+      camera.position.y += (14 - mouseY * 1.6 - camera.position.y) * 0.03;
+      camera.lookAt(0, 0, 0);
+
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
     // 1. CONFIGURATION & UTILITAIRES D'ARRONDI AU CENTIÈME PRÈS (0.00)
     // =========================================================================
     const DEFAULT_API_BASE_URL = "http://localhost:8000";
@@ -372,9 +714,6 @@
       return raw.replace(/\/+$/, "");
     }
 
-    /**
-     * Arrondit strictement un nombre au centième près (number) et retourne 0.00 par défaut.
-     */
     function roundCenti(value, fallback = 0.00) {
       const num = parseFloat(value);
       if (Number.isNaN(num) || !Number.isFinite(num)) {
@@ -383,16 +722,10 @@
       return Math.round((num + Number.EPSILON) * 100) / 100;
     }
 
-    /**
-     * Formate un nombre en chaîne avec exactement 2 décimales ("1.08").
-     */
     function formatCentiStr(value, fallback = 0.00) {
       return roundCenti(value, fallback).toFixed(2);
     }
 
-    /**
-     * Force le formatage à 2 décimales sur un champ <input type="number"> lors de la saisie/perte de focus.
-     */
     function formatToTwoDecimals(inputEl) {
       if (!inputEl) return;
       const val = parseFloat(inputEl.value);
@@ -404,11 +737,6 @@
     // =========================================================================
     // 2. HOOKS ASYNCHRONES PRÊTS POUR LE BACK-END PYTHON (FASTAPI / FLASK)
     // =========================================================================
-
-    /**
-     * Envoie les paramètres d'une planète (arrondis au centième près) à l'API Python.
-     * Endpoint attendu : POST {API_BASE_URL}/api/predict
-     */
     async function analyserPlanetePython(payload) {
       const endpoint = `${getApiBaseUrl()}/api/predict`;
       try {
@@ -431,7 +759,6 @@
           detail: data.detail ?? "Analyse effectuée par le serveur Python."
         };
       } catch (err) {
-        // Repli propre si le serveur Python n'est pas encore démarré
         setApiStatus(false);
         return {
           online: false,
@@ -442,10 +769,6 @@
       }
     }
 
-    /**
-     * Envoie un fichier (.csv, .xlsx, .parquet) via FormData à l'API Python.
-     * Endpoint attendu : POST {API_BASE_URL}/api/predict-file
-     */
     async function analyserFichierPython(file) {
       const endpoint = `${getApiBaseUrl()}/api/predict-file`;
       const formData = new FormData();
@@ -492,7 +815,7 @@
     }
 
     // =========================================================================
-    // 3. NOTIFICATIONS UI (SANS ALERT) & PRESSE-PAPIERS
+    // 3. NOTIFICATIONS UI & PRESSE-PAPIERS
     // =========================================================================
     let toastTimer = null;
     function showToast(message) {
@@ -548,6 +871,7 @@
       document.getElementById("p_flux").value = formatCentiStr(flux);
       document.getElementById("p_period").value = formatCentiStr(period);
       document.getElementById("p_habitable_ref").value = habRef;
+      syncTargetPlanet3D();
       showToast(`Valeurs chargées pour "${name}"`);
     }
 
@@ -576,17 +900,17 @@
     async function handleManualSubmit(event) {
       event.preventDefault();
 
-      // Forcer le format 0.00 visuellement dans tous les inputs numériques
       ["p_radius", "p_mass", "p_temp_equil", "p_flux", "p_period"].forEach(id => {
         formatToTwoDecimals(document.getElementById(id));
       });
 
       const payload = buildManualPayload();
+      syncTargetPlanet3D(payload);
+
       const btn = document.getElementById("btn-submit-manual");
       btn.disabled = true;
       btn.textContent = "Envoi en cours...";
 
-      // Affichage du JSON formaté avec exactement 2 décimales pour les champs numériques
       const formattedJsonDisplay = JSON.stringify(payload, (key, value) => {
         if (["P_RADIUS", "P_MASS", "P_TEMP_EQUIL", "P_FLUX", "P_PERIOD"].includes(key) && typeof value === "number") {
           return Number(value.toFixed(2));
@@ -668,7 +992,6 @@
       document.getElementById("file-badge-ext").textContent = `.${ext}`;
       document.getElementById("file-meta-text").textContent = `Taille : ${sizeKb} Ko • Envoi vers le back-end Python...`;
 
-      // 1. Appel au hook back-end Python (multipart/form-data)
       const apiRes = await analyserFichierPython(file);
 
       document.getElementById("out-statut").textContent = apiRes.statut;
@@ -678,14 +1001,12 @@
         ? "Réponse API Python"
         : "Aperçu local (API hors ligne)";
 
-      // 2. Si le back-end Python renvoie directement les résultats traités
       if (apiRes.rows && apiRes.rows.length > 0) {
         currentFormattedRows = apiRes.rows.map((r, i) => normalizeRowToCenti(r, i));
         renderTable(currentFormattedRows, file.name, sizeKb);
         return;
       }
 
-      // 3. Sinon, lecture locale pour CSV / XLSX afin d'afficher l'aperçu formaté à 0.00
       if (ext === "parquet") {
         currentFormattedRows = [];
         document.getElementById("table-wrapper").classList.add("hidden");
@@ -734,7 +1055,7 @@
 
     function renderTable(rows, fileName, sizeKb) {
       document.getElementById("file-meta-text").textContent =
-        `${rows.length} ligne(s) chargée(s) • ${sizeKb} Ko `;
+        `${rows.length} ligne(s) chargée(s) • ${sizeKb} Ko`;
 
       const tableWrapper = document.getElementById("table-wrapper");
       const tbody = document.getElementById("table-body");
@@ -752,9 +1073,17 @@
       tableWrapper.classList.remove("hidden");
       exportBtn.classList.remove("hidden");
 
+      // Synchroniser la 3D avec la première planète du tableau
+      syncTargetPlanet3D(rows[0]);
+
       rows.slice(0, 200).forEach(row => {
         const tr = document.createElement("tr");
-        tr.className = "hover:bg-slate-900/80 transition";
+        tr.className = "hover:bg-slate-800/70 transition cursor-pointer";
+        tr.title = "Cliquer pour afficher cette planète dans le fond 3D";
+        tr.onclick = () => {
+          syncTargetPlanet3D(row);
+          showToast(`Planète 3D mise à jour : ${row.P_NAME}`);
+        };
         tr.innerHTML = `
           <td class="py-2 px-3 font-sans font-medium text-white">${row.P_NAME}</td>
           <td class="py-2 px-3 text-right">${formatCentiStr(row.P_RADIUS)}</td>
@@ -803,6 +1132,12 @@
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     }
+
+    // Initialisation de la scène 3D au chargement
+    window.addEventListener("DOMContentLoaded", () => {
+      initScene3D();
+      syncTargetPlanet3D();
+    });
   </script>
 </body>
 </html>
