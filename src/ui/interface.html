@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EVE</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Police Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Parsers légers côté navigateur pour l'aperçu CSV et XLSX -->
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: #090d16;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+
+    /* Carte principale sobre sans fond animé */
+    .surface-panel {
+      background-color: #111827;
+      border: 1px solid #1f2937;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .surface-subcard {
+      background-color: #0b1120;
+      border: 1px solid #1e293b;
+    }
+
+    input[type="number"], input[type="text"], input[type="url"], select {
+      background-color: #0b1120;
+      border: 1px solid #334155;
+      color: #f8fafc;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    input[type="number"]:focus, input[type="text"]:focus, input[type="url"]:focus, select:focus {
+      outline: none;
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+    }
+
+    /* Scrollbar discrète */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b1120;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-sky-500 selection:text-slate-950">
+
+  <!-- Notification flottante (remplace alert()) -->
+  <div id="toast-banner" class="fixed top-4 right-4 z-50 hidden max-w-sm rounded-xl bg-slate-900 border border-slate-700 border-l-4 border-l-sky-400 px-4 py-3 text-sm text-slate-100 shadow-2xl">
+    <div class="flex items-start justify-between gap-3">
+      <p id="toast-message" class="leading-snug"></p>
+      <button type="button" onclick="hideToast()" class="text-slate-400 hover:text-white text-xs p-1">✕</button>
+    </div>
+  </div>
+
+  <!-- Conteneur Principal Centré -->
+  <main class="min-h-screen w-full flex flex-col items-center justify-center p-4 sm:p-6 lg:p-10">
+    <div class="w-full max-w-4xl surface-panel rounded-2xl overflow-hidden">
+
+      <!-- En-tête du Questionnaire -->
+      <header class="p-5 sm:p-7 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="h-11 w-11 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-xl text-sky-300 shrink-0">
+            🪐
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">
+              Projet EVE
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-400">
+              Exoplanet Vitality Evaluator (<code class="text-sky-300">0.00</code>)
+            </p>
+          </div>
+        </div>
+
+        <!-- Statut de connexion au Back-End Python -->
+        <div class="flex flex-col items-start sm:items-end gap-1.5">
+          <span id="api-status-badge" class="inline-flex items-center gap-2 rounded-full bg-slate-800/90 border border-slate-700 px-3 py-1 text-xs font-medium text-slate-300">
+            <span class="h-2 w-2 rounded-full bg-amber-400"></span>
+            Front-end prêt • Back-end Python
+          </span>
+          <div class="flex items-center gap-1.5">
+            <label for="api-url-input" class="text-[11px] text-slate-400">URL API :</label>
+            <input id="api-url-input" type="url" value="http://localhost:8000"
+              class="rounded-lg px-2 py-0.5 text-[11px] font-mono w-44 sm:w-48" />
+          </div>
+        </div>
+      </header>
+
+      <!-- Barre de sélection des modes -->
+      <div class="px-5 sm:px-7 pt-5">
+        <div class="grid grid-cols-2 gap-2 rounded-xl bg-slate-950 p-1.5 border border-slate-800">
+          <button id="tab-manual" type="button" onclick="switchMode('manual')"
+            class="rounded-lg py-2.5 px-4 text-xs sm:text-sm font-semibold transition-all bg-sky-500 text-slate-950 shadow">
+            Saisie manuelle (1 planète)
+          </button>
+          <button id="tab-file" type="button" onclick="switchMode('file')"
+            class="rounded-lg py-2.5 px-4 text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white">
+            Import de fichier (CSV / XLSX / Parquet)
+          </button>
+        </div>
+      </div>
+
+      <!-- Corps du Questionnaire -->
+      <div class="p-5 sm:p-7 space-y-6">
+
+        <!-- =============================================================== -->
+        <!-- MODE 1 : SAISIE MANUELLE                                        -->
+        <!-- =============================================================== -->
+        <form id="manual-form" class="space-y-5" onsubmit="handleManualSubmit(event)">
+
+          <!-- Préréglages rapides (formatés à 2 décimales) -->
+          <div class="surface-subcard rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-medium text-slate-400">Exemples rapides :</span>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="applyPreset('Terre', 1.00, 1.00, 255.00, 1.00, 365.25, '1')"
+                class="rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition">
+                Terre
+              </button>
+              <button type="button" onclick="applyPreset('Proxima Cen b', 1.08, 1.07, 234.00, 0.65, 11.19, '1')"
+                class="rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition">
+                Proxima Cen b
+              </button>
+              <button type="button" onclick="applyPreset('Kepler-186 f', 1.17, 1.44, 188.00, 0.29, 129.95, '1')"
+                class="rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition">
+                Kepler-186 f
+              </button>
+              <button type="button" onclick="applyPreset('Vénus', 0.95, 0.82, 232.00, 1.91, 224.70, '0')"
+                class="rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition">
+                Vénus
+              </button>
+            </div>
+          </div>
+
+          <!-- Grille des champs du questionnaire -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- Nom -->
+            <div class="sm:col-span-2 lg:col-span-1">
+              <label for="p_name" class="block text-xs font-medium text-slate-300 mb-1.5">
+                Nom de la planète (<code class="text-sky-300">P_NAME</code>)
+              </label>
+              <input id="p_name" type="text" value="Proxima Cen b" required placeholder="Ex. Kepler-442 b"
+                class="w-full rounded-xl px-3.5 py-2.5 text-sm" />
+            </div>
+
+            <!-- Rayon -->
+            <div>
+              <label for="p_radius" class="block text-xs font-medium text-slate-300 mb-1.5">
+                Rayon (<code class="text-sky-300">P_RADIUS</code>, R⊕)
+              </label>
+              <input id="p_radius" type="number" step="0.01" min="0.01" max="50.00" value="1.08" required
+                onblur="formatToTwoDecimals(this)" onchange="formatToTwoDecimals(this)"
+                class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+            </div>
+
+            <!-- Masse -->
+            <div>
+              <label for="p_mass" class="block text-xs font-medium text-slate-300 mb-1.5">
+                Masse (<code class="text-sky-300">P_MASS</code>, M⊕)
+              </label>
+              <input id="p_mass" type="number" step="0.01" min="0.01" max="10000.00" value="1.07" required
+                onblur="formatToTwoDecimals(this)" onchange="formatToTwoDecimals(this)"
+                class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+            </div>
+
+            <!-- Température d'équilibre -->
+            <div>
+              <label for="p_temp_equil" class="block text-xs font-medium text-slate-300 mb-1.5">
+                Température d'équilibre (<code class="text-sky-300">P_TEMP_EQUIL</code>, K)
+              </label>
+              <input id="p_temp_equil" type="number" step="0.01" min="1.00" max="5000.00" value="234.00" required
+                onblur="formatToTwoDecimals(this)" onchange="formatToTwoDecimals(this)"
+                class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+            </div>
+
+            <!-- Flux stellaire -->
+            <div>
+              <label for="p_flux" class="block text-xs font-medium text-slate-300 mb-1.5">
+                Flux stellaire (<code class="text-sky-300">P_FLUX</code>, S⊕)
+              </label>
+              <input id="p_flux" type="number" step="0.01" min="0.01" max="5000.00" value="0.65" required
+                onblur="formatToTwoDecimals(this)" onchange="formatToTwoDecimals(this)"
+                class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+            </div>
+
+            <!-- Période orbitale -->
+            <div>
+              <label for="p_period" class="block text-xs font-medium text-slate-300 mb-1.5">
+                Période orbitale (<code class="text-sky-300">P_PERIOD</code>, jours)
+              </label>
+              <input id="p_period" type="number" step="0.01" min="0.01" max="100000.00" value="11.19" required
+                onblur="formatToTwoDecimals(this)" onchange="formatToTwoDecimals(this)"
+                class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+            </div>
+
+            <!-- Référence P_HABITABLE -->
+            <div class="sm:col-span-2 lg:col-span-3">
+              <label for="p_habitable_ref" class="block text-xs font-medium text-slate-300 mb-1.5">
+                Référence catalogue (<code class="text-sky-300">P_HABITABLE</code> — optionnel)
+              </label>
+              <select id="p_habitable_ref" class="w-full rounded-xl px-3.5 py-2.5 text-sm">
+                <option value="">Non renseigné</option>
+                <option value="0">0 — Non potentiellement habitable</option>
+                <option value="1" selected>1 — Habitable (échantillon conservateur)</option>
+                <option value="2">2 — Habitable (échantillon optimiste)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Boutons d'action -->
+          <div class="flex flex-col sm:flex-row items-center justify-end gap-3 pt-2">
+            <button type="button" onclick="resetManualForm()"
+              class="w-full sm:w-auto rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-200 transition">
+              Réinitialiser
+            </button>
+            <button id="btn-submit-manual" type="submit"
+              class="w-full sm:w-auto rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold px-6 py-2.5 text-sm shadow-lg shadow-sky-500/20 transition cursor-pointer">
+              Envoyer au back-end Python
+            </button>
+          </div>
+        </form>
+
+        <!-- =============================================================== -->
+        <!-- MODE 2 : IMPORT DE FICHIER                                      -->
+        <!-- =============================================================== -->
+        <div id="file-section" class="hidden space-y-5">
+          <div id="dropzone"
+            class="rounded-2xl border-2 border-dashed border-slate-700 hover:border-sky-400 bg-slate-950/70 p-7 text-center transition cursor-pointer"
+            onclick="document.getElementById('file-input').click()"
+            ondragover="handleDragOver(event)"
+            ondragleave="handleDragLeave(event)"
+            ondrop="handleDrop(event)">
+            <input id="file-input" type="file" accept=".csv,.xlsx,.parquet" class="hidden" onchange="handleFileSelect(event)" />
+            <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-sky-500/15 text-sky-300 text-2xl border border-sky-400/25">
+              📂
+            </div>
+            <p class="text-sm sm:text-base font-semibold text-white">
+              Glissez-déposez votre fichier ici ou cliquez pour parcourir
+            </p>
+            <p class="text-xs text-slate-400 mt-1">
+              Formats supportés : <span class="text-sky-300 font-medium">.csv</span>, <span class="text-sky-300 font-medium">.xlsx</span>, <span class="text-sky-300 font-medium">.parquet</span>
+            </p>
+          </div>
+
+          <!-- Informations du fichier chargé & export CSV -->
+          <div id="file-summary-bar" class="hidden surface-subcard rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span id="file-name" class="text-sm font-semibold text-white">—</span>
+                <span id="file-badge-ext" class="rounded-md bg-sky-500/20 text-sky-300 px-2 py-0.5 text-xs font-mono">—</span>
+              </div>
+              <p id="file-meta-text" class="text-xs text-slate-400 mt-0.5">—</p>
+            </div>
+            <button id="btn-export-csv" type="button" onclick="exportFormattedCSV()"
+              class="hidden rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-4 py-2 text-xs transition cursor-pointer shrink-0">
+              Télécharger CSV formaté (0.00)
+            </button>
+          </div>
+
+          <!-- Tableau d'aperçu / résultats -->
+          <div id="table-wrapper" class="hidden surface-subcard rounded-xl overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                Aperçu des données
+              </span>
+              <span id="table-count" class="text-xs text-slate-400">0 ligne</span>
+            </div>
+            <div class="overflow-x-auto max-h-80">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="bg-slate-900 text-slate-300 sticky top-0">
+                  <tr>
+                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800">P_NAME</th>
+                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800 text-right">P_RADIUS (R⊕)</th>
+                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800 text-right">P_MASS (M⊕)</th>
+                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800 text-right">P_TEMP_EQUIL (K)</th>
+                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800 text-right">P_FLUX (S⊕)</th>
+                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800 text-right">P_PERIOD (j)</th>
+                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800">Statut / Résultat</th>
+                  </tr>
+                </thead>
+                <tbody id="table-body" class="divide-y divide-slate-800/70 text-slate-200 font-mono"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- ZONE DE SORTIE / RÉPONSE DU BACK-END PYTHON                     -->
+        <!-- =============================================================== -->
+        <section class="surface-subcard rounded-2xl p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Réponse du Back-End Python
+            </h2>
+            <span id="response-source-tag" class="rounded-md bg-slate-800 border border-slate-700 px-2.5 py-0.5 text-[11px] font-medium text-slate-300">
+              En attente de soumission
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="rounded-xl bg-slate-950 p-3.5 border border-slate-800">
+              <span class="block text-[11px] text-slate-400">Classification / Statut</span>
+              <span id="out-statut" class="mt-1 block text-sm sm:text-base font-bold text-sky-300">—</span>
+            </div>
+            <div class="rounded-xl bg-slate-950 p-3.5 border border-slate-800">
+              <span class="block text-[11px] text-slate-400">Score / Indice ESI</span>
+              <span id="out-score" class="mt-1 block text-sm sm:text-base font-bold font-mono text-white">—</span>
+            </div>
+            <div class="rounded-xl bg-slate-950 p-3.5 border border-slate-800">
+              <span class="block text-[11px] text-slate-400">Planète / Lot traité</span>
+              <span id="out-target" class="mt-1 block text-sm sm:text-base font-semibold text-slate-200 truncate">—</span>
+            </div>
+          </div>
+
+          <!-- Récapitulatif JSON formaté à 2 décimales envoyé au back-end -->
+          <div class="rounded-xl bg-slate-950 p-3.5 border border-slate-800">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-medium text-slate-400">Payload formaté (prêt pour FastAPI / Flask) :</span>
+              <button type="button" onclick="copyPayload()" class="text-[11px] text-sky-400 hover:text-sky-300 font-medium">
+                Copier le JSON
+              </button>
+            </div>
+            <pre id="out-json" class="text-xs font-mono text-slate-300 overflow-x-auto leading-relaxed">{}</pre>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. CONFIGURATION & UTILITAIRES D'ARRONDI AU CENTIÈME PRÈS (0.00)
+    // =========================================================================
+    const DEFAULT_API_BASE_URL = "http://localhost:8000";
+    let currentFormattedRows = [];
+
+    function getApiBaseUrl() {
+      const input = document.getElementById("api-url-input");
+      const raw = (input && input.value ? input.value.trim() : DEFAULT_API_BASE_URL);
+      return raw.replace(/\/+$/, "");
+    }
+
+    /**
+     * Arrondit strictement un nombre au centième près (number) et retourne 0.00 par défaut.
+     */
+    function roundCenti(value, fallback = 0.00) {
+      const num = parseFloat(value);
+      if (Number.isNaN(num) || !Number.isFinite(num)) {
+        return Number(fallback.toFixed(2));
+      }
+      return Math.round((num + Number.EPSILON) * 100) / 100;
+    }
+
+    /**
+     * Formate un nombre en chaîne avec exactement 2 décimales ("1.08").
+     */
+    function formatCentiStr(value, fallback = 0.00) {
+      return roundCenti(value, fallback).toFixed(2);
+    }
+
+    /**
+     * Force le formatage à 2 décimales sur un champ <input type="number"> lors de la saisie/perte de focus.
+     */
+    function formatToTwoDecimals(inputEl) {
+      if (!inputEl) return;
+      const val = parseFloat(inputEl.value);
+      if (!Number.isNaN(val)) {
+        inputEl.value = roundCenti(val).toFixed(2);
+      }
+    }
+
+    // =========================================================================
+    // 2. HOOKS ASYNCHRONES PRÊTS POUR LE BACK-END PYTHON (FASTAPI / FLASK)
+    // =========================================================================
+
+    /**
+     * Envoie les paramètres d'une planète (arrondis au centième près) à l'API Python.
+     * Endpoint attendu : POST {API_BASE_URL}/api/predict
+     */
+    async function analyserPlanetePython(payload) {
+      const endpoint = `${getApiBaseUrl()}/api/predict`;
+      try {
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+          throw new Error(`Erreur HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+        setApiStatus(true);
+        return {
+          online: true,
+          statut: data.statut ?? data.prediction ?? "Réponse reçue",
+          score: data.score !== undefined ? formatCentiStr(data.score) : "—",
+          detail: data.detail ?? "Analyse effectuée par le serveur Python."
+        };
+      } catch (err) {
+        // Repli propre si le serveur Python n'est pas encore démarré
+        setApiStatus(false);
+        return {
+          online: false,
+          statut: "En attente du serveur Python",
+          score: "—",
+          detail: `Serveur Python indisponible sur ${endpoint}. Le payload est prêt ci-dessous.`
+        };
+      }
+    }
+
+    /**
+     * Envoie un fichier (.csv, .xlsx, .parquet) via FormData à l'API Python.
+     * Endpoint attendu : POST {API_BASE_URL}/api/predict-file
+     */
+    async function analyserFichierPython(file) {
+      const endpoint = `${getApiBaseUrl()}/api/predict-file`;
+      const formData = new FormData();
+      formData.append("file", file);
+
+      try {
+        const response = await fetch(endpoint, {
+          method: "POST",
+          body: formData
+        });
+
+        if (!response.ok) {
+          throw new Error(`Erreur HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+        setApiStatus(true);
+        return {
+          online: true,
+          statut: data.statut ?? "Fichier traité par Python",
+          score: data.score_moyen !== undefined ? formatCentiStr(data.score_moyen) : "Lot traité",
+          rows: Array.isArray(data.results) ? data.results : null
+        };
+      } catch (err) {
+        setApiStatus(false);
+        return {
+          online: false,
+          statut: "Aperçu local (Python hors ligne)",
+          score: "—",
+          rows: null
+        };
+      }
+    }
+
+    function setApiStatus(isOnline) {
+      const badge = document.getElementById("api-status-badge");
+      if (isOnline) {
+        badge.innerHTML = `<span class="h-2 w-2 rounded-full bg-emerald-400"></span> Back-end Python connecté`;
+        badge.className = "inline-flex items-center gap-2 rounded-full bg-emerald-500/15 border border-emerald-400/30 px-3 py-1 text-xs font-medium text-emerald-300";
+      } else {
+        badge.innerHTML = `<span class="h-2 w-2 rounded-full bg-amber-400"></span> Mode Front-End (Python hors ligne)`;
+        badge.className = "inline-flex items-center gap-2 rounded-full bg-slate-800/90 border border-slate-700 px-3 py-1 text-xs font-medium text-slate-300";
+      }
+    }
+
+    // =========================================================================
+    // 3. NOTIFICATIONS UI (SANS ALERT) & PRESSE-PAPIERS
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(message) {
+      const banner = document.getElementById("toast-banner");
+      document.getElementById("toast-message").textContent = message;
+      banner.classList.remove("hidden");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(hideToast, 4200);
+    }
+
+    function hideToast() {
+      document.getElementById("toast-banner").classList.add("hidden");
+    }
+
+    function copyPayload() {
+      const text = document.getElementById("out-json").textContent;
+      const tempArea = document.createElement("textarea");
+      tempArea.value = text;
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      document.execCommand("copy");
+      document.body.removeChild(tempArea);
+      showToast("JSON copié dans le presse-papiers.");
+    }
+
+    // =========================================================================
+    // 4. NAVIGATION ENTRE MODES & SAISIE MANUELLE
+    // =========================================================================
+    function switchMode(mode) {
+      const manualForm = document.getElementById("manual-form");
+      const fileSection = document.getElementById("file-section");
+      const tabManual = document.getElementById("tab-manual");
+      const tabFile = document.getElementById("tab-file");
+
+      if (mode === "manual") {
+        manualForm.classList.remove("hidden");
+        fileSection.classList.add("hidden");
+        tabManual.className = "rounded-lg py-2.5 px-4 text-xs sm:text-sm font-semibold transition-all bg-sky-500 text-slate-950 shadow";
+        tabFile.className = "rounded-lg py-2.5 px-4 text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white";
+      } else {
+        manualForm.classList.add("hidden");
+        fileSection.classList.remove("hidden");
+        tabFile.className = "rounded-lg py-2.5 px-4 text-xs sm:text-sm font-semibold transition-all bg-sky-500 text-slate-950 shadow";
+        tabManual.className = "rounded-lg py-2.5 px-4 text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white";
+      }
+    }
+
+    function applyPreset(name, radius, mass, temp, flux, period, habRef) {
+      document.getElementById("p_name").value = name;
+      document.getElementById("p_radius").value = formatCentiStr(radius);
+      document.getElementById("p_mass").value = formatCentiStr(mass);
+      document.getElementById("p_temp_equil").value = formatCentiStr(temp);
+      document.getElementById("p_flux").value = formatCentiStr(flux);
+      document.getElementById("p_period").value = formatCentiStr(period);
+      document.getElementById("p_habitable_ref").value = habRef;
+      showToast(`Valeurs chargées pour "${name}"`);
+    }
+
+    function resetManualForm() {
+      applyPreset("", 1.00, 1.00, 255.00, 1.00, 365.25, "");
+      document.getElementById("out-statut").textContent = "—";
+      document.getElementById("out-score").textContent = "—";
+      document.getElementById("out-target").textContent = "—";
+      document.getElementById("out-json").textContent = "{}";
+      document.getElementById("response-source-tag").textContent = "Formulaire réinitialisé";
+    }
+
+    function buildManualPayload() {
+      const refVal = document.getElementById("p_habitable_ref").value;
+      return {
+        P_NAME: (document.getElementById("p_name").value || "Sans nom").trim(),
+        P_RADIUS: roundCenti(document.getElementById("p_radius").value, 1.00),
+        P_MASS: roundCenti(document.getElementById("p_mass").value, 1.00),
+        P_TEMP_EQUIL: roundCenti(document.getElementById("p_temp_equil").value, 255.00),
+        P_FLUX: roundCenti(document.getElementById("p_flux").value, 1.00),
+        P_PERIOD: roundCenti(document.getElementById("p_period").value, 365.25),
+        P_HABITABLE_REF: refVal === "" ? null : parseInt(refVal, 10)
+      };
+    }
+
+    async function handleManualSubmit(event) {
+      event.preventDefault();
+
+      // Forcer le format 0.00 visuellement dans tous les inputs numériques
+      ["p_radius", "p_mass", "p_temp_equil", "p_flux", "p_period"].forEach(id => {
+        formatToTwoDecimals(document.getElementById(id));
+      });
+
+      const payload = buildManualPayload();
+      const btn = document.getElementById("btn-submit-manual");
+      btn.disabled = true;
+      btn.textContent = "Envoi en cours...";
+
+      // Affichage du JSON formaté avec exactement 2 décimales pour les champs numériques
+      const formattedJsonDisplay = JSON.stringify(payload, (key, value) => {
+        if (["P_RADIUS", "P_MASS", "P_TEMP_EQUIL", "P_FLUX", "P_PERIOD"].includes(key) && typeof value === "number") {
+          return Number(value.toFixed(2));
+        }
+        return value;
+      }, 2);
+
+      document.getElementById("out-json").textContent = formattedJsonDisplay;
+      document.getElementById("out-target").textContent = payload.P_NAME;
+
+      const result = await analyserPlanetePython(payload);
+
+      document.getElementById("out-statut").textContent = result.statut;
+      document.getElementById("out-score").textContent = result.score;
+      document.getElementById("response-source-tag").textContent = result.online
+        ? "Réponse API Python"
+        : "Front-end prêt (API hors ligne)";
+
+      btn.disabled = false;
+      btn.textContent = "Envoyer au back-end Python";
+      showToast(result.detail);
+    }
+
+    // =========================================================================
+    // 5. IMPORT DE FICHIER (CSV / XLSX / PARQUET) & TABLEAU AU CENTIÈME PRÈS
+    // =========================================================================
+    function handleDragOver(e) {
+      e.preventDefault();
+      document.getElementById("dropzone").classList.add("border-sky-400", "bg-sky-500/10");
+    }
+
+    function handleDragLeave(e) {
+      e.preventDefault();
+      document.getElementById("dropzone").classList.remove("border-sky-400", "bg-sky-500/10");
+    }
+
+    function handleDrop(e) {
+      e.preventDefault();
+      document.getElementById("dropzone").classList.remove("border-sky-400", "bg-sky-500/10");
+      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        processUploadedFile(e.dataTransfer.files[0]);
+      }
+    }
+
+    function handleFileSelect(e) {
+      if (e.target.files && e.target.files.length > 0) {
+        processUploadedFile(e.target.files[0]);
+      }
+    }
+
+    function normalizeRowToCenti(rawRow, index) {
+      const upper = {};
+      for (const [k, v] of Object.entries(rawRow)) {
+        upper[k.trim().toUpperCase()] = v;
+      }
+
+      return {
+        P_NAME: String(upper.P_NAME ?? upper.NOM ?? upper.NAME ?? `Planète #${index + 1}`),
+        P_RADIUS: roundCenti(upper.P_RADIUS ?? upper.RAYON_TERRE ?? upper.RADIUS, 1.00),
+        P_MASS: roundCenti(upper.P_MASS ?? upper.MASSE_TERRE ?? upper.MASS, 1.00),
+        P_TEMP_EQUIL: roundCenti(upper.P_TEMP_EQUIL ?? upper.TEMP_EQUILIBRE_K ?? upper.TEQ, 255.00),
+        P_FLUX: roundCenti(upper.P_FLUX ?? upper.FLUX_STELLAIRE_TERRE ?? upper.FLUX, 1.00),
+        P_PERIOD: roundCenti(upper.P_PERIOD ?? upper.PERIOD, 365.25),
+        STATUT: upper.STATUT ?? upper.P_HABITABLE ?? "En attente Python"
+      };
+    }
+
+    async function processUploadedFile(file) {
+      const ext = file.name.split(".").pop().toLowerCase();
+      const sizeKb = formatCentiStr(file.size / 1024);
+
+      if (!["csv", "xlsx", "parquet"].includes(ext)) {
+        showToast("Format non supporté. Veuillez choisir un fichier .csv, .xlsx ou .parquet.");
+        return;
+      }
+
+      document.getElementById("file-summary-bar").classList.remove("hidden");
+      document.getElementById("file-name").textContent = file.name;
+      document.getElementById("file-badge-ext").textContent = `.${ext}`;
+      document.getElementById("file-meta-text").textContent = `Taille : ${sizeKb} Ko • Envoi vers le back-end Python...`;
+
+      // 1. Appel au hook back-end Python (multipart/form-data)
+      const apiRes = await analyserFichierPython(file);
+
+      document.getElementById("out-statut").textContent = apiRes.statut;
+      document.getElementById("out-score").textContent = apiRes.score;
+      document.getElementById("out-target").textContent = file.name;
+      document.getElementById("response-source-tag").textContent = apiRes.online
+        ? "Réponse API Python"
+        : "Aperçu local (API hors ligne)";
+
+      // 2. Si le back-end Python renvoie directement les résultats traités
+      if (apiRes.rows && apiRes.rows.length > 0) {
+        currentFormattedRows = apiRes.rows.map((r, i) => normalizeRowToCenti(r, i));
+        renderTable(currentFormattedRows, file.name, sizeKb);
+        return;
+      }
+
+      // 3. Sinon, lecture locale pour CSV / XLSX afin d'afficher l'aperçu formaté à 0.00
+      if (ext === "parquet") {
+        currentFormattedRows = [];
+        document.getElementById("table-wrapper").classList.add("hidden");
+        document.getElementById("btn-export-csv").classList.add("hidden");
+        document.getElementById("file-meta-text").textContent =
+          `Taille : ${sizeKb} Ko • Fichier Parquet binaire prêt pour le traitement côté Python (/api/predict-file).`;
+        document.getElementById("out-json").textContent = JSON.stringify({
+          file_name: file.name,
+          format: "parquet",
+          size_kb: Number(sizeKb),
+          endpoint: `${getApiBaseUrl()}/api/predict-file`
+        }, null, 2);
+        showToast(`Fichier Parquet "${file.name}" prêt pour le back-end Python.`);
+        return;
+      }
+
+      if (ext === "csv") {
+        Papa.parse(file, {
+          header: true,
+          skipEmptyLines: true,
+          complete: function(results) {
+            currentFormattedRows = results.data.map((row, idx) => normalizeRowToCenti(row, idx));
+            renderTable(currentFormattedRows, file.name, sizeKb);
+          },
+          error: function(err) {
+            showToast(`Erreur de lecture CSV : ${err.message}`);
+          }
+        });
+      } else if (ext === "xlsx") {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const workbook = XLSX.read(data, { type: "array" });
+            const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+            const jsonRows = XLSX.utils.sheet_to_json(firstSheet);
+            currentFormattedRows = jsonRows.map((row, idx) => normalizeRowToCenti(row, idx));
+            renderTable(currentFormattedRows, file.name, sizeKb);
+          } catch (err) {
+            showToast(`Erreur de lecture XLSX : ${err.message}`);
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      }
+    }
+
+    function renderTable(rows, fileName, sizeKb) {
+      document.getElementById("file-meta-text").textContent =
+        `${rows.length} ligne(s) chargée(s) • ${sizeKb} Ko `;
+
+      const tableWrapper = document.getElementById("table-wrapper");
+      const tbody = document.getElementById("table-body");
+      const exportBtn = document.getElementById("btn-export-csv");
+
+      document.getElementById("table-count").textContent = `${rows.length} ligne(s)`;
+      tbody.innerHTML = "";
+
+      if (rows.length === 0) {
+        tableWrapper.classList.add("hidden");
+        exportBtn.classList.add("hidden");
+        return;
+      }
+
+      tableWrapper.classList.remove("hidden");
+      exportBtn.classList.remove("hidden");
+
+      rows.slice(0, 200).forEach(row => {
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-900/80 transition";
+        tr.innerHTML = `
+          <td class="py-2 px-3 font-sans font-medium text-white">${row.P_NAME}</td>
+          <td class="py-2 px-3 text-right">${formatCentiStr(row.P_RADIUS)}</td>
+          <td class="py-2 px-3 text-right">${formatCentiStr(row.P_MASS)}</td>
+          <td class="py-2 px-3 text-right">${formatCentiStr(row.P_TEMP_EQUIL)}</td>
+          <td class="py-2 px-3 text-right">${formatCentiStr(row.P_FLUX)}</td>
+          <td class="py-2 px-3 text-right">${formatCentiStr(row.P_PERIOD)}</td>
+          <td class="py-2 px-3 font-sans text-xs text-sky-300">${row.STATUT}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById("out-json").textContent = JSON.stringify({
+        file_name: fileName,
+        total_rows: rows.length,
+        preview_first_row: rows[0]
+      }, null, 2);
+
+      showToast(`${rows.length} planète(s) chargée(s).`);
+    }
+
+    function exportFormattedCSV() {
+      if (!currentFormattedRows.length) return;
+      const headers = ["P_NAME", "P_RADIUS", "P_MASS", "P_TEMP_EQUIL", "P_FLUX", "P_PERIOD", "STATUT"];
+      const lines = [headers.join(",")];
+
+      currentFormattedRows.forEach(r => {
+        lines.push([
+          `"${String(r.P_NAME).replace(/"/g, '""')}"`,
+          formatCentiStr(r.P_RADIUS),
+          formatCentiStr(r.P_MASS),
+          formatCentiStr(r.P_TEMP_EQUIL),
+          formatCentiStr(r.P_FLUX),
+          formatCentiStr(r.P_PERIOD),
+          `"${String(r.STATUT).replace(/"/g, '""')}"`
+        ].join(","));
+      });
+
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "planetes_format_centieme.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>
