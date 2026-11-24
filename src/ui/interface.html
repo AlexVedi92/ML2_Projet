@@ -208,7 +208,7 @@
                 Rayon (<code class="text-sky-300">P_RADIUS</code>, R⊕)
               </label>
               <input id="p_radius" type="number" step="0.01" min="0.01" max="50.00" value="1.08" required
-                onblur="formatToTwoDecimals(this)" onchange="formatToTwoDecimals(this); syncTargetPlanet3D()"
+                onblur="formatToTwoDecimals(this)" onchange="formatToTwoDecimals(this)"
                 class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
             </div>
 
@@ -218,7 +218,7 @@
                 Masse (<code class="text-sky-300">P_MASS</code>, M⊕)
               </label>
               <input id="p_mass" type="number" step="0.01" min="0.01" max="10000.00" value="1.07" required
-                onblur="formatToTwoDecimals(this)" onchange="formatToTwoDecimals(this); syncTargetPlanet3D()"
+                onblur="formatToTwoDecimals(this)" onchange="formatToTwoDecimals(this)"
                 class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
             </div>
 
@@ -228,7 +228,7 @@
                 Température d'équilibre (<code class="text-sky-300">P_TEMP_EQUIL</code>, K)
               </label>
               <input id="p_temp_equil" type="number" step="0.01" min="1.00" max="5000.00" value="234.00" required
-                onblur="formatToTwoDecimals(this)" onchange="formatToTwoDecimals(this); syncTargetPlanet3D()"
+                onblur="formatToTwoDecimals(this)" onchange="formatToTwoDecimals(this)"
                 class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
             </div>
 
@@ -238,7 +238,7 @@
                 Flux stellaire (<code class="text-sky-300">P_FLUX</code>, S⊕)
               </label>
               <input id="p_flux" type="number" step="0.01" min="0.01" max="5000.00" value="0.65" required
-                onblur="formatToTwoDecimals(this)" onchange="formatToTwoDecimals(this); syncTargetPlanet3D()"
+                onblur="formatToTwoDecimals(this)" onchange="formatToTwoDecimals(this)"
                 class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
             </div>
 
@@ -248,7 +248,7 @@
                 Période orbitale (<code class="text-sky-300">P_PERIOD</code>, jours)
               </label>
               <input id="p_period" type="number" step="0.01" min="0.01" max="100000.00" value="11.19" required
-                onblur="formatToTwoDecimals(this)" onchange="formatToTwoDecimals(this); syncTargetPlanet3D()"
+                onblur="formatToTwoDecimals(this)" onchange="formatToTwoDecimals(this)"
                 class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
             </div>
 
@@ -320,7 +320,7 @@
           <div id="table-wrapper" class="hidden surface-subcard rounded-xl overflow-hidden">
             <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
               <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                Aperçu des données (cliquez une ligne pour la visualiser en 3D)
+                Aperçu des données
               </span>
               <span id="table-count" class="text-xs text-slate-400">0 ligne</span>
             </div>
@@ -389,10 +389,10 @@
 
   <script>
     // =========================================================================
-    // 0. SCÈNE 3D THREE.JS (SYSTÈME PLANÉTAIRE EN ARRIÈRE-PLAN)
+    // 0. SCÈNE 3D THREE.JS (FOND PLANÉTAIRE SANS PLANÈTE SÉLECTIONNÉE)
     // =========================================================================
     let scene3DEnabled = true;
-    let scene, camera, renderer, starSystemGroup, targetPlanetMesh, targetAtmosphereMesh, targetCloudsMesh;
+    let scene, camera, renderer, starSystemGroup;
     const orbitingPlanets = [];
     let mouseX = 0;
     let mouseY = 0;
@@ -415,7 +415,6 @@
       ctx.fillStyle = pal.base;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Bandes / masses continentales procédurales
       for (let i = 0; i < 42; i++) {
         const x = (Math.sin(i * 19.3) * 0.5 + 0.5) * canvas.width;
         const y = (Math.cos(i * 7.7) * 0.5 + 0.5) * canvas.height;
@@ -429,7 +428,6 @@
         ctx.fill();
       }
 
-      // Calottes polaires
       ctx.globalAlpha = 0.85;
       ctx.fillStyle = pal.pole;
       ctx.fillRect(0, 0, canvas.width, 16);
@@ -439,26 +437,6 @@
       texture.wrapS = THREE.RepeatWrapping;
       texture.wrapT = THREE.ClampToEdgeWrapping;
       return texture;
-    }
-
-    function createCloudTexture() {
-      const canvas = document.createElement("canvas");
-      canvas.width = 512;
-      canvas.height = 256;
-      const ctx = canvas.getContext("2d");
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      for (let i = 0; i < 55; i++) {
-        const x = (Math.sin(i * 12.1) * 0.5 + 0.5) * canvas.width;
-        const y = (Math.cos(i * 9.4) * 0.5 + 0.5) * canvas.height;
-        ctx.beginPath();
-        ctx.fillStyle = "rgba(255, 255, 255, 0.28)";
-        ctx.ellipse(x, y, 28 + (i % 6) * 10, 5 + (i % 3) * 3, 0.1, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.wrapS = THREE.RepeatWrapping;
-      return tex;
     }
 
     function createOrbitRing(radius, color = 0x38bdf8, opacity = 0.18) {
@@ -487,7 +465,6 @@
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.setClearColor(0x060911, 1);
 
-      // Lumières
       const ambientLight = new THREE.AmbientLight(0x334155, 0.95);
       scene.add(ambientLight);
 
@@ -499,7 +476,6 @@
       rimLight.position.set(20, 15, 20);
       scene.add(rimLight);
 
-      // Champ d'étoiles en arrière-plan
       const starCount = 1600;
       const starPositions = new Float32Array(starCount * 3);
       for (let i = 0; i < starCount * 3; i += 3) {
@@ -517,7 +493,6 @@
       starSystemGroup.rotation.z = -0.08;
       scene.add(starSystemGroup);
 
-      // Étoile hôte lumineuse
       const sunGroup = new THREE.Group();
       sunGroup.position.set(-14, 2, -10);
       const sunMesh = new THREE.Mesh(
@@ -531,39 +506,6 @@
       sunGroup.add(sunMesh, sunHalo);
       starSystemGroup.add(sunGroup);
 
-      // Planète principale étudiée (au premier plan à droite)
-      const targetGroup = new THREE.Group();
-      targetGroup.position.set(11.5, -1.5, 8.5);
-      targetPlanetMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(3.1, 48, 48),
-        new THREE.MeshStandardMaterial({
-          map: createPlanetTexture("temperate"),
-          roughness: 0.72,
-          metalness: 0.08
-        })
-      );
-      targetCloudsMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(3.18, 48, 48),
-        new THREE.MeshStandardMaterial({
-          map: createCloudTexture(),
-          transparent: true,
-          opacity: 0.65,
-          depthWrite: false
-        })
-      );
-      targetAtmosphereMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(3.45, 48, 48),
-        new THREE.MeshBasicMaterial({
-          color: 0x38bdf8,
-          transparent: true,
-          opacity: 0.16,
-          side: THREE.BackSide
-        })
-      );
-      targetGroup.add(targetPlanetMesh, targetCloudsMesh, targetAtmosphereMesh);
-      starSystemGroup.add(targetGroup);
-
-      // Autres planètes du système en orbite autour de l'étoile
       const backgroundPlanetsConfig = [
         { radius: 0.85, distance: 7.5,  speed: 0.008, angle: 0.6, type: "lava",      ring: false },
         { radius: 1.25, distance: 12.0, speed: 0.005, angle: 2.3, type: "temperate", ring: false },
@@ -616,47 +558,6 @@
       animate3D();
     }
 
-    /**
-     * Met à jour la planète 3D principale en fonction des valeurs du formulaire
-     */
-    function syncTargetPlanet3D(customData = null) {
-      if (!targetPlanetMesh) return;
-
-      const r = customData
-        ? roundCenti(customData.P_RADIUS, 1.00)
-        : roundCenti(document.getElementById("p_radius").value, 1.00);
-      const teq = customData
-        ? roundCenti(customData.P_TEMP_EQUIL, 255.00)
-        : roundCenti(document.getElementById("p_temp_equil").value, 255.00);
-
-      // Échelle visuelle bornée entre 0.65 et 1.55
-      const scale = Math.min(1.55, Math.max(0.65, 0.75 + r * 0.25));
-      targetPlanetMesh.scale.setScalar(scale);
-      targetCloudsMesh.scale.setScalar(scale * 1.025);
-      targetAtmosphereMesh.scale.setScalar(scale * 1.11);
-
-      // Choix de la texture selon la température d'équilibre et le rayon
-      let planetType = "temperate";
-      let atmoColor = 0x38bdf8;
-      if (r > 2.4) {
-        planetType = "gas";
-        atmoColor = 0x818cf8;
-      } else if (teq < 210) {
-        planetType = "ice";
-        atmoColor = 0xbae6fd;
-      } else if (teq > 360) {
-        planetType = "lava";
-        atmoColor = 0xf97316;
-      } else if (teq > 305) {
-        planetType = "arid";
-        atmoColor = 0xfbbf24;
-      }
-
-      targetPlanetMesh.material.map = createPlanetTexture(planetType);
-      targetPlanetMesh.material.needsUpdate = true;
-      targetAtmosphereMesh.material.color.setHex(atmoColor);
-    }
-
     function toggleScene3D() {
       scene3DEnabled = !scene3DEnabled;
       const canvas = document.getElementById("bg-canvas");
@@ -684,17 +585,11 @@
       requestAnimationFrame(animate3D);
       if (!scene3DEnabled || !renderer) return;
 
-      if (targetPlanetMesh) {
-        targetPlanetMesh.rotation.y += 0.0025;
-        targetCloudsMesh.rotation.y += 0.0034;
-      }
-
       orbitingPlanets.forEach(item => {
         item.pivot.rotation.y += item.speed;
         item.planet.rotation.y += 0.006;
       });
 
-      // Parallaxe douce à la souris
       camera.position.x += (mouseX * 2.2 - camera.position.x) * 0.03;
       camera.position.y += (14 - mouseY * 1.6 - camera.position.y) * 0.03;
       camera.lookAt(0, 0, 0);
@@ -871,7 +766,6 @@
       document.getElementById("p_flux").value = formatCentiStr(flux);
       document.getElementById("p_period").value = formatCentiStr(period);
       document.getElementById("p_habitable_ref").value = habRef;
-      syncTargetPlanet3D();
       showToast(`Valeurs chargées pour "${name}"`);
     }
 
@@ -905,8 +799,6 @@
       });
 
       const payload = buildManualPayload();
-      syncTargetPlanet3D(payload);
-
       const btn = document.getElementById("btn-submit-manual");
       btn.disabled = true;
       btn.textContent = "Envoi en cours...";
@@ -1073,17 +965,9 @@
       tableWrapper.classList.remove("hidden");
       exportBtn.classList.remove("hidden");
 
-      // Synchroniser la 3D avec la première planète du tableau
-      syncTargetPlanet3D(rows[0]);
-
       rows.slice(0, 200).forEach(row => {
         const tr = document.createElement("tr");
-        tr.className = "hover:bg-slate-800/70 transition cursor-pointer";
-        tr.title = "Cliquer pour afficher cette planète dans le fond 3D";
-        tr.onclick = () => {
-          syncTargetPlanet3D(row);
-          showToast(`Planète 3D mise à jour : ${row.P_NAME}`);
-        };
+        tr.className = "hover:bg-slate-900/80 transition";
         tr.innerHTML = `
           <td class="py-2 px-3 font-sans font-medium text-white">${row.P_NAME}</td>
           <td class="py-2 px-3 text-right">${formatCentiStr(row.P_RADIUS)}</td>
@@ -1133,10 +1017,8 @@
       URL.revokeObjectURL(url);
     }
 
-    // Initialisation de la scène 3D au chargement
     window.addEventListener("DOMContentLoaded", () => {
       initScene3D();
-      syncTargetPlanet3D();
     });
   </script>
 </body>
