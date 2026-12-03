@@ -218,3 +218,57 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# EVE — données locales, téléchargements et sorties générées
+/ressources/raw/
+/ressources/processed/
+/ressources/interim/
+data/
+datasets/
+artifacts/
+outputs/
+mlruns/
+wandb/
+
+# Formats de données et de modèles, même hors des dossiers ci-dessus
+*.csv
+*.tsv
+*.jsonl
+*.ndjson
+*.parquet
+*.feather
+*.arrow
+*.avro
+*.orc
+*.xls
+*.xlsx
+*.npy
+*.npz
+*.h5
+*.hdf5
+*.sqlite
+*.sqlite3
+*.duckdb
+*.pkl
+*.pickle
+*.joblib
+*.onnx
+*.pt
+*.pth
+*.safetensors
+
+# Archives téléchargées
+*.zip
+*.7z
+*.rar
+*.tar
+*.gz
+*.bz2
+*.xz
+*.zst
+
+# Configuration et fichiers temporaires locaux
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
