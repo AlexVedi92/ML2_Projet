@@ -9,7 +9,7 @@ Ce dictionnaire regroupe les **28 colonnes conservées ou créées** dans le jeu
 | `planete_nom` | `P_NAME` | Identifiant unique de l'exoplanète | `str` |
 | `etoile_nom` | `S_NAME` | Nom de l'étoile hôte (clé de groupe pour le découpage train/test et les plis) | `str` |
 | `habitabilite_classe` | `P_HABITABLE` | Classe d'habitabilité HWC (`0` = non retenue, `1` = candidate prudente, `2` = candidate optimiste) — cible multiclasse | `categorical` |
-| `est_habitable` | Créée par EVE | Indicateur d'habitabilité (`1` si `P_HABITABLE` vaut 1 ou 2, `0` sinon) — cible binaire | `binary` |
+| `est_habitable` | Créée par EVE | Indicateur d'habitabilité (`1` si `habitabilite_classe` vaut 1 ou 2, `0` sinon) — cible binaire | `binary` |
 | `habitabilite_libelle` | Créée par EVE | Libellé français de la classe HWC (réservé à l'affichage et aux graphiques) | `str` |
 | `planete_rayon_terre` | `P_RADIUS` | Rayon de la planète en rayons terrestres (R⊕) | `numerical` |
 | `planete_masse_terre` | `P_MASS` | Masse de la planète (mesurée, minimale ou estimée) en masses terrestres (M⊕) | `numerical` |
@@ -18,7 +18,7 @@ Ce dictionnaire regroupe les **28 colonnes conservées ou créées** dans le jeu
 | `planete_vitesse_liberation_terre` | `P_ESCAPE` | Vitesse de libération de surface relative à la Terre (v_esc,⊕) | `numerical` |
 | `planete_periode_jours` | `P_PERIOD` | Période de révolution orbitale autour de l'étoile en jours | `numerical` |
 | `planete_demi_grand_axe_ua` | `P_SEMI_MAJOR_AXIS` | Demi-grand axe de l'orbite en unités astronomiques (UA) | `numerical` |
-| `planete_excentricite` | `P_ECCENTRICITY` | Excentricité orbitale (`0` pour un cercle, dans `[0, 1[` pour une ellipse, sans unité) | `numerical` |
+| `planete_excentricite` | `P_ECCENTRICITY` | Excentricité orbitale (`0` pour un cercle, dans `[0; 1[` pour une ellipse, sans unité) | `numerical` |
 | `planete_flux_recu_terre` | `P_FLUX` | Flux stellaire incident moyen reçu par la planète en flux terrestres (1 S⊕ ≈ 1 361 W/m²) | `numerical` |
 | `planete_temp_equilibre_k` | `P_TEMP_EQUIL` | Température d'équilibre radiatif modélisée (albédo 0,3, sans effet de serre) en kelvins (K) | `numerical` |
 | `etoile_masse_soleil` | `S_MASS` | Masse de l'étoile hôte en masses solaires (M☉) | `numerical` |
