@@ -8,18 +8,23 @@ authors = [
 ]
 requires-python = ">=3.14"
 dependencies = [
+    "fastapi>=0.115.0",
     "filelock>=4.3.2",
     "ipykernel>=7.4.0",
     "joblib>=1.6.0",
     "jupyter>=1.1.1",
     "matplotlib>=3.11.2",
     "numpy>=2.5.5",
+    "openpyxl>=3.1.5",
     "pandas>=3.1.1",
     "pyarrow>=26.0.1",
+    "pydantic-settings>=2.7.0",
+    "python-multipart>=0.0.20",
     "scikit-learn>=1.9.1",
     "seaborn>=0.13.2",
     "threadpoolctl>=3.8.0",
     "torch>=2.15.0",
+    "uvicorn[standard]>=0.34.0",
 ]
 
 [project.scripts]
@@ -29,7 +34,11 @@ ml2-projet = "ml2_projet:main"
 requires = ["uv_build>=0.12.13,<0.13.0"]
 build-backend = "uv_build"
 
+[tool.uv.build-backend]
+module-name = ["ml2_projet", "api"]
+
 [dependency-groups]
 dev = [
+    "httpx>=0.28.0",
     "ipykernel>=7.4.0",
 ]
