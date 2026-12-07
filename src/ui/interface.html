@@ -39,7 +39,7 @@
 
   <!-- Conteneur Principal Centré -->
   <main class="relative z-10 min-h-screen w-full flex flex-col items-center justify-center p-4 sm:p-6 lg:p-10">
-    <div class="w-full max-w-4xl surface-panel rounded-2xl overflow-hidden">
+    <div class="w-full max-w-5xl surface-panel rounded-2xl overflow-hidden">
 
       <!-- En-tête du Questionnaire -->
       <header class="p-5 sm:p-7 border-b border-slate-800/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -100,101 +100,343 @@
         <!-- =============================================================== -->
         <form id="manual-form" class="space-y-5" onsubmit="handleManualSubmit(event)">
 
-          <!-- Préréglages rapides (formatés à 2 décimales) -->
+          <!-- Préréglages rapides -->
           <div class="surface-subcard rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs font-medium text-slate-400">Exemples rapides :</span>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-medium text-slate-400">Exemples rapides :</span>
+              <span class="hidden sm:inline text-[11px] text-slate-500">(<span class="text-sky-400">*</span> variables cœur requises)</span>
+            </div>
             <div class="flex flex-wrap gap-2">
-              <button type="button" onclick="applyPreset('Terre', 1.00, 1.00, 255.00, 1.00, 365.25, '1')"
+              <button type="button" onclick="applyPreset('terre')"
                 class="rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition">
                 Terre
               </button>
-              <button type="button" onclick="applyPreset('Proxima Cen b', 1.08, 1.07, 234.00, 0.65, 11.19, '1')"
+              <button type="button" onclick="applyPreset('proxima_cen_b')"
                 class="rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition">
                 Proxima Cen b
               </button>
-              <button type="button" onclick="applyPreset('Kepler-186 f', 1.17, 1.44, 188.00, 0.29, 129.95, '1')"
+              <button type="button" onclick="applyPreset('kepler_186_f')"
                 class="rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition">
                 Kepler-186 f
               </button>
-              <button type="button" onclick="applyPreset('Vénus', 0.95, 0.82, 232.00, 1.91, 224.70, '0')"
+              <button type="button" onclick="applyPreset('venus')"
                 class="rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition">
                 Vénus
               </button>
             </div>
           </div>
 
-          <!-- Grille des champs du questionnaire -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <!-- Nom -->
-            <div class="sm:col-span-2 lg:col-span-1">
-              <label for="p_name" class="block text-xs font-medium text-slate-300 mb-1.5">
-                Nom de la planète (<code class="text-sky-300">P_NAME</code>)
-              </label>
-              <input id="p_name" type="text" value="Proxima Cen b" required placeholder="Ex. Kepler-442 b"
-                class="w-full rounded-xl px-3.5 py-2.5 text-sm" />
-            </div>
+          <!-- 1. Identifiants & Cible de référence -->
+          <div class="surface-subcard rounded-xl p-4 space-y-3.5">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-sky-300 border-b border-slate-800 pb-2">
+              1. Identifiants &amp; Classe d'habitabilité
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <!-- planete_nom -->
+              <div>
+                <label for="planete_nom" class="block text-xs font-medium text-slate-300 mb-1.5">
+                  Nom de la planète <span class="text-sky-400">*</span>
+                </label>
+                <input id="planete_nom" type="text" value="Proxima Cen b" required placeholder="Ex. Kepler-442 b"
+                  class="w-full rounded-xl px-3.5 py-2.5 text-sm" />
+              </div>
 
-            <!-- Rayon -->
-            <div>
-              <label for="p_radius" class="block text-xs font-medium text-slate-300 mb-1.5">
-                Rayon (<code class="text-sky-300">P_RADIUS</code>, R⊕)
-              </label>
-              <input id="p_radius" type="number" step="0.01" min="0.01" max="50.00" value="1.08" required
-                onblur="formatToTwoDecimals(this)" onchange="formatToTwoDecimals(this)"
-                class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
-            </div>
+              <!-- etoile_nom -->
+              <div>
+                <label for="etoile_nom" class="block text-xs font-medium text-slate-300 mb-1.5">
+                  Étoile hôte <span class="text-sky-400">*</span>
+                </label>
+                <input id="etoile_nom" type="text" value="Proxima Cen" required placeholder="Ex. Kepler-442"
+                  class="w-full rounded-xl px-3.5 py-2.5 text-sm" />
+              </div>
 
-            <!-- Masse -->
-            <div>
-              <label for="p_mass" class="block text-xs font-medium text-slate-300 mb-1.5">
-                Masse (<code class="text-sky-300">P_MASS</code>, M⊕)
-              </label>
-              <input id="p_mass" type="number" step="0.01" min="0.01" max="10000.00" value="1.07" required
-                onblur="formatToTwoDecimals(this)" onchange="formatToTwoDecimals(this)"
-                class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+              <!-- habitabilite_classe -->
+              <div class="sm:col-span-2 lg:col-span-1">
+                <label for="habitabilite_classe" class="block text-xs font-medium text-slate-300 mb-1.5">
+                  Classe HWC (optionnel)
+                </label>
+                <select id="habitabilite_classe" class="w-full rounded-xl px-3.5 py-2.5 text-sm">
+                  <option value="">Non renseigné (à prédire)</option>
+                  <option value="0">0 — Non retenue HWC</option>
+                  <option value="1" selected>1 — Candidate prudente</option>
+                  <option value="2">2 — Candidate optimiste</option>
+                </select>
+              </div>
             </div>
+          </div>
 
-            <!-- Température d'équilibre -->
-            <div>
-              <label for="p_temp_equil" class="block text-xs font-medium text-slate-300 mb-1.5">
-                Température d'équilibre (<code class="text-sky-300">P_TEMP_EQUIL</code>, K)
-              </label>
-              <input id="p_temp_equil" type="number" step="0.01" min="1.00" max="5000.00" value="234.00" required
-                onblur="formatToTwoDecimals(this)" onchange="formatToTwoDecimals(this)"
-                class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+          <!-- 2. Propriétés physiques et orbitales de la planète -->
+          <div class="surface-subcard rounded-xl p-4 space-y-3.5">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-sky-300 border-b border-slate-800 pb-2">
+              2. Paramètres physiques &amp; orbitaux de la planète
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <!-- planete_rayon_terre -->
+              <div>
+                <label for="planete_rayon_terre" class="block text-xs font-medium text-slate-300 mb-1.5">
+                  Rayon <span class="text-sky-400">*</span> (R⊕)
+                </label>
+                <input id="planete_rayon_terre" type="number" step="any" min="0.0001" max="100" value="1.03" required
+                  onblur="formatNumericInput(this)"
+                  class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+              </div>
+
+              <!-- planete_masse_terre -->
+              <div>
+                <label for="planete_masse_terre" class="block text-xs font-medium text-slate-300 mb-1.5">
+                  Masse <span class="text-sky-400">*</span> (M⊕)
+                </label>
+                <input id="planete_masse_terre" type="number" step="any" min="0.0001" max="100000" value="1.07" required
+                  onblur="formatNumericInput(this)"
+                  class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+              </div>
+
+              <!-- planete_densite_terre -->
+              <div>
+                <label for="planete_densite_terre" class="block text-xs font-medium text-slate-300 mb-1.5">
+                  Densité (ρ⊕)
+                </label>
+                <input id="planete_densite_terre" type="number" step="any" min="0.0001" max="1000" value="0.98" placeholder="Optionnel"
+                  onblur="formatNumericInput(this)"
+                  class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+              </div>
+
+              <!-- planete_gravite_terre -->
+              <div>
+                <label for="planete_gravite_terre" class="block text-xs font-medium text-slate-300 mb-1.5">
+                  Gravité (g⊕)
+                </label>
+                <input id="planete_gravite_terre" type="number" step="any" min="0.0001" max="1000" value="1.01" placeholder="Optionnel"
+                  onblur="formatNumericInput(this)"
+                  class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+              </div>
+
+              <!-- planete_vitesse_liberation_terre -->
+              <div>
+                <label for="planete_vitesse_liberation_terre" class="block text-xs font-medium text-slate-300 mb-1.5">
+                  Vitesse de libération (v_esc,⊕)
+                </label>
+                <input id="planete_vitesse_liberation_terre" type="number" step="any" min="0.0001" max="200" value="1.02" placeholder="Optionnel"
+                  onblur="formatNumericInput(this)"
+                  class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+              </div>
+
+              <!-- planete_periode_jours -->
+              <div>
+                <label for="planete_periode_jours" class="block text-xs font-medium text-slate-300 mb-1.5">
+                  Période orbitale (jours)
+                </label>
+                <input id="planete_periode_jours" type="number" step="any" min="0.0001" value="11.19" placeholder="Optionnel"
+                  onblur="formatNumericInput(this)"
+                  class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+              </div>
+
+              <!-- planete_demi_grand_axe_ua -->
+              <div>
+                <label for="planete_demi_grand_axe_ua" class="block text-xs font-medium text-slate-300 mb-1.5">
+                  Demi-grand axe (UA)
+                </label>
+                <input id="planete_demi_grand_axe_ua" type="number" step="any" min="0.0001" max="10000" value="0.05" placeholder="Optionnel"
+                  onblur="formatNumericInput(this)"
+                  class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+              </div>
+
+              <!-- planete_excentricite -->
+              <div>
+                <label for="planete_excentricite" class="block text-xs font-medium text-slate-300 mb-1.5">
+                  Excentricité
+                </label>
+                <input id="planete_excentricite" type="number" step="any" min="0" max="0.9999" value="0.02" placeholder="Optionnel (0 à &lt; 1)"
+                  onblur="formatNumericInput(this)"
+                  class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+              </div>
+
+              <!-- planete_flux_recu_terre -->
+              <div>
+                <label for="planete_flux_recu_terre" class="block text-xs font-medium text-slate-300 mb-1.5">
+                  Flux reçu <span class="text-sky-400">*</span> (S⊕)
+                </label>
+                <input id="planete_flux_recu_terre" type="number" step="any" min="0.000001" max="1000000" value="0.68" required
+                  onblur="formatNumericInput(this)"
+                  class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+              </div>
+
+              <!-- planete_temp_equilibre_k -->
+              <div>
+                <label for="planete_temp_equilibre_k" class="block text-xs font-medium text-slate-300 mb-1.5">
+                  Température d'équilibre (K)
+                </label>
+                <input id="planete_temp_equilibre_k" type="number" step="any" min="0.01" max="10000" value="231.18" placeholder="Optionnel"
+                  onblur="formatNumericInput(this)"
+                  class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+              </div>
             </div>
+          </div>
 
-            <!-- Flux stellaire -->
-            <div>
-              <label for="p_flux" class="block text-xs font-medium text-slate-300 mb-1.5">
-                Flux stellaire (<code class="text-sky-300">P_FLUX</code>, S⊕)
-              </label>
-              <input id="p_flux" type="number" step="0.01" min="0.01" max="5000.00" value="0.65" required
-                onblur="formatToTwoDecimals(this)" onchange="formatToTwoDecimals(this)"
-                class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+          <!-- 3. Propriétés de l'étoile hôte -->
+          <div class="surface-subcard rounded-xl p-4 space-y-3.5">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-sky-300 border-b border-slate-800 pb-2">
+              3. Paramètres de l'étoile hôte
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <!-- etoile_masse_soleil -->
+              <div>
+                <label for="etoile_masse_soleil" class="block text-xs font-medium text-slate-300 mb-1.5">
+                  Masse stellaire (M☉)
+                </label>
+                <input id="etoile_masse_soleil" type="number" step="any" min="0.0001" max="100" value="0.12" placeholder="Optionnel"
+                  onblur="formatNumericInput(this)"
+                  class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+              </div>
+
+              <!-- etoile_rayon_soleil -->
+              <div>
+                <label for="etoile_rayon_soleil" class="block text-xs font-medium text-slate-300 mb-1.5">
+                  Rayon stellaire (R☉)
+                </label>
+                <input id="etoile_rayon_soleil" type="number" step="any" min="0.0001" max="500" value="0.14" placeholder="Optionnel"
+                  onblur="formatNumericInput(this)"
+                  class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+              </div>
+
+              <!-- etoile_temperature_k -->
+              <div>
+                <label for="etoile_temperature_k" class="block text-xs font-medium text-slate-300 mb-1.5">
+                  Température stellaire <span class="text-sky-400">*</span> (K)
+                </label>
+                <input id="etoile_temperature_k" type="number" step="any" min="100" max="60000" value="2900.00" required
+                  onblur="formatNumericInput(this)"
+                  class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+              </div>
+
+              <!-- etoile_luminosite_soleil -->
+              <div>
+                <label for="etoile_luminosite_soleil" class="block text-xs font-medium text-slate-300 mb-1.5">
+                  Luminosité stellaire (L☉)
+                </label>
+                <input id="etoile_luminosite_soleil" type="number" step="any" min="0.0000001" max="100000" value="0.0016" placeholder="Optionnel"
+                  onblur="formatNumericInput(this)"
+                  class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+              </div>
+
+              <!-- etoile_metallicite_dex -->
+              <div>
+                <label for="etoile_metallicite_dex" class="block text-xs font-medium text-slate-300 mb-1.5">
+                  Métallicité (dex)
+                </label>
+                <input id="etoile_metallicite_dex" type="number" step="any" min="-5" max="2" value="" placeholder="Optionnel (ex. 0.00)"
+                  onblur="formatNumericInput(this)"
+                  class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+              </div>
+
+              <!-- etoile_age_gyr -->
+              <div>
+                <label for="etoile_age_gyr" class="block text-xs font-medium text-slate-300 mb-1.5">
+                  Âge stellaire (Gyr)
+                </label>
+                <input id="etoile_age_gyr" type="number" step="any" min="0" max="13.8" value="" placeholder="Optionnel (≤ 13.80)"
+                  onblur="formatNumericInput(this)"
+                  class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+              </div>
+
+              <!-- etoile_type_spectral -->
+              <div class="sm:col-span-2 lg:col-span-3">
+                <label for="etoile_type_spectral" class="block text-xs font-medium text-slate-300 mb-1.5">
+                  Type spectral
+                </label>
+                <select id="etoile_type_spectral" class="w-full rounded-xl px-3.5 py-2.5 text-sm">
+                  <option value="">Non renseigné</option>
+                  <option value="O">O — Étoile très chaude (&gt; 30 000 K)</option>
+                  <option value="B">B — Étoile bleue-blanche</option>
+                  <option value="A">A — Étoile blanche</option>
+                  <option value="F">F — Étoile jaune-blanche</option>
+                  <option value="G">G — Naine jaune (type Soleil)</option>
+                  <option value="K">K — Naine orange</option>
+                  <option value="M" selected>M — Naine rouge</option>
+                  <option value="BD">BD — Naine brune</option>
+                  <option value="WD">WD — Naine blanche</option>
+                  <option value="PSR">PSR — Pulsar</option>
+                </select>
+              </div>
             </div>
+          </div>
 
-            <!-- Période orbitale -->
-            <div>
-              <label for="p_period" class="block text-xs font-medium text-slate-300 mb-1.5">
-                Période orbitale (<code class="text-sky-300">P_PERIOD</code>, jours)
-              </label>
-              <input id="p_period" type="number" step="0.01" min="0.01" max="100000.00" value="11.19" required
-                onblur="formatToTwoDecimals(this)" onchange="formatToTwoDecimals(this)"
-                class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
-            </div>
+          <!-- 4. Découverte, provenance & indicateurs de bornes -->
+          <div class="surface-subcard rounded-xl p-4 space-y-3.5">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-sky-300 border-b border-slate-800 pb-2">
+              4. Détection, provenance &amp; indicateurs de bornes
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <!-- methode_detection -->
+              <div>
+                <label for="methode_detection" class="block text-xs font-medium text-slate-300 mb-1.5">
+                  Méthode de détection
+                </label>
+                <select id="methode_detection" class="w-full rounded-xl px-3.5 py-2.5 text-sm">
+                  <option value="">Non renseigné</option>
+                  <option value="Transit">Transit</option>
+                  <option value="Radial Velocity" selected>Radial Velocity (Vitesse radiale)</option>
+                  <option value="Microlensing">Microlensing (Microlentille)</option>
+                  <option value="Imaging">Imaging (Imagerie directe)</option>
+                  <option value="Transit Timing Variations">Transit Timing Variations (TTV)</option>
+                  <option value="Eclipse Timing Variations">Eclipse Timing Variations</option>
+                  <option value="Orbital Brightness Modulation">Orbital Brightness Modulation</option>
+                  <option value="Pulsar Timing">Pulsar Timing</option>
+                  <option value="Astrometry">Astrometry (Astrométrie)</option>
+                  <option value="Pulsation Timing Variations">Pulsation Timing Variations</option>
+                  <option value="Disk Kinematics">Disk Kinematics</option>
+                </select>
+              </div>
 
-            <!-- Référence P_HABITABLE -->
-            <div class="sm:col-span-2 lg:col-span-3">
-              <label for="p_habitable_ref" class="block text-xs font-medium text-slate-300 mb-1.5">
-                Référence catalogue (<code class="text-sky-300">P_HABITABLE</code> — optionnel)
-              </label>
-              <select id="p_habitable_ref" class="w-full rounded-xl px-3.5 py-2.5 text-sm">
-                <option value="">Non renseigné</option>
-                <option value="0">0 — Non potentiellement habitable</option>
-                <option value="1" selected>1 — Habitable (échantillon conservateur)</option>
-                <option value="2">2 — Habitable (échantillon optimiste)</option>
-              </select>
+              <!-- masse_origine -->
+              <div class="sm:col-span-2">
+                <label for="masse_origine" class="block text-xs font-medium text-slate-300 mb-1.5">
+                  Origine de la masse
+                </label>
+                <select id="masse_origine" class="w-full rounded-xl px-3.5 py-2.5 text-sm">
+                  <option value="">Non renseigné</option>
+                  <option value="mesuree">Masse mesurée</option>
+                  <option value="estimee_depuis_rayon">Estimée depuis le rayon (relation M-R)</option>
+                  <option value="minimale_msini" selected>Masse minimale (M sin i)</option>
+                  <option value="msini_corrigee_inclinaison">Corrigée de l'inclinaison (M sin i / sin i)</option>
+                </select>
+              </div>
+
+              <!-- masse_est_une_borne -->
+              <div>
+                <label for="masse_est_une_borne" class="block text-xs font-medium text-slate-300 mb-1.5">
+                  Borne sur la masse
+                </label>
+                <select id="masse_est_une_borne" class="w-full rounded-xl px-3.5 py-2.5 text-sm">
+                  <option value="0" selected>0 — Aucune borne signalée</option>
+                  <option value="1">1 — Borne signalée</option>
+                  <option value="">Non renseigné</option>
+                </select>
+              </div>
+
+              <!-- excentricite_est_une_borne -->
+              <div>
+                <label for="excentricite_est_une_borne" class="block text-xs font-medium text-slate-300 mb-1.5">
+                  Borne sur l'excentricité
+                </label>
+                <select id="excentricite_est_une_borne" class="w-full rounded-xl px-3.5 py-2.5 text-sm">
+                  <option value="0" selected>0 — Aucune borne signalée</option>
+                  <option value="1">1 — Borne signalée</option>
+                  <option value="">Non renseigné</option>
+                </select>
+              </div>
+
+              <!-- age_est_une_borne -->
+              <div>
+                <label for="age_est_une_borne" class="block text-xs font-medium text-slate-300 mb-1.5">
+                  Borne sur l'âge stellaire
+                </label>
+                <select id="age_est_une_borne" class="w-full rounded-xl px-3.5 py-2.5 text-sm">
+                  <option value="0" selected>0 — Aucune borne signalée</option>
+                  <option value="1">1 — Borne signalée</option>
+                  <option value="">Non renseigné</option>
+                </select>
+              </div>
             </div>
           </div>
 
@@ -244,7 +486,7 @@
             </div>
             <button id="btn-export-csv" type="button" onclick="exportFormattedCSV()"
               class="hidden rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-4 py-2 text-xs transition cursor-pointer shrink-0">
-              Télécharger CSV formaté (0.00)
+              Télécharger CSV formaté (dictionnaire EVE)
             </button>
           </div>
 
@@ -252,23 +494,13 @@
           <div id="table-wrapper" class="hidden surface-subcard rounded-xl overflow-hidden">
             <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
               <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                Aperçu des données
+                Aperçu des données (25 colonnes du dictionnaire)
               </span>
               <span id="table-count" class="text-xs text-slate-400">0 ligne</span>
             </div>
             <div class="overflow-x-auto max-h-80">
-              <table class="w-full text-left border-collapse text-xs">
-                <thead class="bg-slate-900/95 text-slate-300 sticky top-0">
-                  <tr>
-                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800">P_NAME</th>
-                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800 text-right">P_RADIUS (R⊕)</th>
-                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800 text-right">P_MASS (M⊕)</th>
-                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800 text-right">P_TEMP_EQUIL (K)</th>
-                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800 text-right">P_FLUX (S⊕)</th>
-                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800 text-right">P_PERIOD (j)</th>
-                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800">Statut / Résultat</th>
-                  </tr>
-                </thead>
+              <table class="w-full text-left border-collapse text-xs whitespace-nowrap">
+                <thead id="table-head" class="bg-slate-900/95 text-slate-300 sticky top-0"></thead>
                 <tbody id="table-body" class="divide-y divide-slate-800/70 text-slate-200 font-mono"></tbody>
               </table>
             </div>
@@ -530,10 +762,156 @@
     }
 
     // =========================================================================
-    // 1. CONFIGURATION & UTILITAIRES D'ARRONDI AU CENTIÈME PRÈS (0.00)
+    // 1. DICTIONNAIRE DE DONNÉES EVE (25 COLONNES) & FORMATAGE NUMÉRIQUE
     // =========================================================================
     const DEFAULT_API_BASE_URL = "http://localhost:8000";
     let currentFormattedRows = [];
+
+    const DATA_DICTIONARY_COLUMNS = [
+      { key: "planete_nom",                      rawKey: "P_NAME",               label: "Nom de la planète",                type: "str" },
+      { key: "etoile_nom",                       rawKey: "S_NAME",               label: "Étoile hôte",                      type: "str" },
+      { key: "habitabilite_classe",              rawKey: "P_HABITABLE",          label: "Classe HWC",                       type: "int_cat" },
+      { key: "planete_rayon_terre",              rawKey: "P_RADIUS",             label: "Rayon (R⊕)",                       type: "num" },
+      { key: "planete_masse_terre",              rawKey: "P_MASS",               label: "Masse (M⊕)",                       type: "num" },
+      { key: "planete_densite_terre",            rawKey: "P_DENSITY",            label: "Densité (ρ⊕)",                     type: "num" },
+      { key: "planete_gravite_terre",            rawKey: "P_GRAVITY",            label: "Gravité (g⊕)",                     type: "num" },
+      { key: "planete_vitesse_liberation_terre", rawKey: "P_ESCAPE",             label: "Vitesse de libération (v_esc,⊕)",  type: "num" },
+      { key: "planete_periode_jours",            rawKey: "P_PERIOD",             label: "Période orbitale (jours)",         type: "num" },
+      { key: "planete_demi_grand_axe_ua",        rawKey: "P_SEMI_MAJOR_AXIS",    label: "Demi-grand axe (UA)",              type: "num" },
+      { key: "planete_excentricite",             rawKey: "P_ECCENTRICITY",       label: "Excentricité",                     type: "num" },
+      { key: "planete_flux_recu_terre",          rawKey: "P_FLUX",               label: "Flux reçu (S⊕)",                   type: "num" },
+      { key: "planete_temp_equilibre_k",         rawKey: "P_TEMP_EQUIL",         label: "Température d'équilibre (K)",      type: "num" },
+      { key: "etoile_masse_soleil",              rawKey: "S_MASS",               label: "Masse stellaire (M☉)",             type: "num" },
+      { key: "etoile_rayon_soleil",              rawKey: "S_RADIUS",             label: "Rayon stellaire (R☉)",             type: "num" },
+      { key: "etoile_temperature_k",             rawKey: "S_TEMPERATURE",        label: "Température stellaire (K)",        type: "num" },
+      { key: "etoile_luminosite_soleil",         rawKey: "S_LUMINOSITY",         label: "Luminosité stellaire (L☉)",        type: "num" },
+      { key: "etoile_metallicite_dex",           rawKey: "S_METALLICITY",        label: "Métallicité (dex)",                type: "num" },
+      { key: "etoile_age_gyr",                   rawKey: "S_AGE",                label: "Âge stellaire (Gyr)",              type: "num" },
+      { key: "etoile_type_spectral",             rawKey: "S_TYPE_TEMP",          label: "Type spectral",                    type: "cat" },
+      { key: "methode_detection",                rawKey: "P_DETECTION",          label: "Méthode de détection",             type: "cat" },
+      { key: "masse_origine",                    rawKey: "P_MASS_ORIGIN",        label: "Origine de la masse",              type: "cat" },
+      { key: "masse_est_une_borne",              rawKey: "P_MASS_LIMIT",         label: "Borne sur la masse",               type: "binary" },
+      { key: "excentricite_est_une_borne",       rawKey: "P_ECCENTRICITY_LIMIT", label: "Borne sur l'excentricité",         type: "binary" },
+      { key: "age_est_une_borne",                rawKey: "S_AGE_LIMIT",          label: "Borne sur l'âge stellaire",        type: "binary" }
+    ];
+
+    const MASS_ORIGIN_MAP = {
+      "Mass": "mesuree",
+      "M-R relationship": "estimee_depuis_rayon",
+      "Msini": "minimale_msini",
+      "Msin(i)/sin(i)": "msini_corrigee_inclinaison"
+    };
+
+    const PRESETS = {
+      terre: {
+        planete_nom: "Terre",
+        etoile_nom: "Soleil",
+        habitabilite_classe: "1",
+        planete_rayon_terre: 1.00,
+        planete_masse_terre: 1.00,
+        planete_densite_terre: 1.00,
+        planete_gravite_terre: 1.00,
+        planete_vitesse_liberation_terre: 1.00,
+        planete_periode_jours: 365.25,
+        planete_demi_grand_axe_ua: 1.00,
+        planete_excentricite: 0.02,
+        planete_flux_recu_terre: 1.00,
+        planete_temp_equilibre_k: 255.00,
+        etoile_masse_soleil: 1.00,
+        etoile_rayon_soleil: 1.00,
+        etoile_temperature_k: 5778.00,
+        etoile_luminosite_soleil: 1.00,
+        etoile_metallicite_dex: 0.00,
+        etoile_age_gyr: 4.60,
+        etoile_type_spectral: "G",
+        methode_detection: "Transit",
+        masse_origine: "mesuree",
+        masse_est_une_borne: "0",
+        excentricite_est_une_borne: "0",
+        age_est_une_borne: "0"
+      },
+      proxima_cen_b: {
+        planete_nom: "Proxima Cen b",
+        etoile_nom: "Proxima Cen",
+        habitabilite_classe: "1",
+        planete_rayon_terre: 1.03,
+        planete_masse_terre: 1.07,
+        planete_densite_terre: 0.98,
+        planete_gravite_terre: 1.01,
+        planete_vitesse_liberation_terre: 1.02,
+        planete_periode_jours: 11.19,
+        planete_demi_grand_axe_ua: 0.05,
+        planete_excentricite: 0.02,
+        planete_flux_recu_terre: 0.68,
+        planete_temp_equilibre_k: 231.18,
+        etoile_masse_soleil: 0.12,
+        etoile_rayon_soleil: 0.14,
+        etoile_temperature_k: 2900.00,
+        etoile_luminosite_soleil: 0.0016,
+        etoile_metallicite_dex: "",
+        etoile_age_gyr: "",
+        etoile_type_spectral: "M",
+        methode_detection: "Radial Velocity",
+        masse_origine: "minimale_msini",
+        masse_est_une_borne: "0",
+        excentricite_est_une_borne: "0",
+        age_est_une_borne: "0"
+      },
+      kepler_186_f: {
+        planete_nom: "Kepler-186 f",
+        etoile_nom: "Kepler-186",
+        habitabilite_classe: "1",
+        planete_rayon_terre: 1.17,
+        planete_masse_terre: 1.71,
+        planete_densite_terre: 1.07,
+        planete_gravite_terre: 1.25,
+        planete_vitesse_liberation_terre: 1.21,
+        planete_periode_jours: 129.94,
+        planete_demi_grand_axe_ua: 0.43,
+        planete_excentricite: 0.04,
+        planete_flux_recu_terre: 0.29,
+        planete_temp_equilibre_k: 187.64,
+        etoile_masse_soleil: 0.54,
+        etoile_rayon_soleil: 0.52,
+        etoile_temperature_k: 3755.00,
+        etoile_luminosite_soleil: 0.05,
+        etoile_metallicite_dex: -0.26,
+        etoile_age_gyr: 4.00,
+        etoile_type_spectral: "M",
+        methode_detection: "Transit",
+        masse_origine: "estimee_depuis_rayon",
+        masse_est_une_borne: "0",
+        excentricite_est_une_borne: "1",
+        age_est_une_borne: "0"
+      },
+      venus: {
+        planete_nom: "Vénus",
+        etoile_nom: "Soleil",
+        habitabilite_classe: "0",
+        planete_rayon_terre: 0.95,
+        planete_masse_terre: 0.82,
+        planete_densite_terre: 0.95,
+        planete_gravite_terre: 0.90,
+        planete_vitesse_liberation_terre: 0.93,
+        planete_periode_jours: 224.70,
+        planete_demi_grand_axe_ua: 0.72,
+        planete_excentricite: 0.01,
+        planete_flux_recu_terre: 1.91,
+        planete_temp_equilibre_k: 300.00,
+        etoile_masse_soleil: 1.00,
+        etoile_rayon_soleil: 1.00,
+        etoile_temperature_k: 5778.00,
+        etoile_luminosite_soleil: 1.00,
+        etoile_metallicite_dex: 0.00,
+        etoile_age_gyr: 4.60,
+        etoile_type_spectral: "G",
+        methode_detection: "Transit",
+        masse_origine: "mesuree",
+        masse_est_une_borne: "0",
+        excentricite_est_une_borne: "0",
+        age_est_une_borne: "0"
+      }
+    };
 
     function getApiBaseUrl() {
       const input = document.getElementById("api-url-input");
@@ -541,24 +919,52 @@
       return raw.replace(/\/+$/, "");
     }
 
-    function roundCenti(value, fallback = 0.00) {
+    function parseNullableNumber(value) {
+      if (value === null || value === undefined || String(value).trim() === "") {
+        return null;
+      }
       const num = parseFloat(value);
       if (Number.isNaN(num) || !Number.isFinite(num)) {
-        return Number(fallback.toFixed(2));
+        return null;
+      }
+      if (num !== 0 && Math.abs(num) < 0.01) {
+        return Number(num.toFixed(6));
       }
       return Math.round((num + Number.EPSILON) * 100) / 100;
     }
 
-    function formatCentiStr(value, fallback = 0.00) {
-      return roundCenti(value, fallback).toFixed(2);
+    function formatNumericStr(value) {
+      const parsed = parseNullableNumber(value);
+      if (parsed === null) return "";
+      if (parsed !== 0 && Math.abs(parsed) < 0.01) {
+        return String(parsed);
+      }
+      return parsed.toFixed(2);
     }
 
-    function formatToTwoDecimals(inputEl) {
+    function formatCentiStr(value, fallback = 0.00) {
+      const parsed = parseNullableNumber(value);
+      if (parsed === null) return Number(fallback).toFixed(2);
+      if (parsed !== 0 && Math.abs(parsed) < 0.01) return String(parsed);
+      return parsed.toFixed(2);
+    }
+
+    function formatNumericInput(inputEl) {
       if (!inputEl) return;
-      const val = parseFloat(inputEl.value);
-      if (!Number.isNaN(val)) {
-        inputEl.value = roundCenti(val).toFixed(2);
+      if (inputEl.value.trim() === "") return;
+      const formatted = formatNumericStr(inputEl.value);
+      if (formatted !== "") {
+        inputEl.value = formatted;
       }
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
     // =========================================================================
@@ -690,19 +1096,39 @@
       }
     }
 
-    function applyPreset(name, radius, mass, temp, flux, period, habRef) {
-      document.getElementById("p_name").value = name;
-      document.getElementById("p_radius").value = formatCentiStr(radius);
-      document.getElementById("p_mass").value = formatCentiStr(mass);
-      document.getElementById("p_temp_equil").value = formatCentiStr(temp);
-      document.getElementById("p_flux").value = formatCentiStr(flux);
-      document.getElementById("p_period").value = formatCentiStr(period);
-      document.getElementById("p_habitable_ref").value = habRef;
-      showToast(`Valeurs chargées pour "${name}"`);
+    function applyPreset(presetKey) {
+      const preset = PRESETS[presetKey];
+      if (!preset) return;
+
+      DATA_DICTIONARY_COLUMNS.forEach(col => {
+        const el = document.getElementById(col.key);
+        if (!el) return;
+        const val = preset[col.key];
+        if (col.type === "num") {
+          el.value = val === "" || val === null || val === undefined ? "" : formatNumericStr(val);
+        } else {
+          el.value = val ?? "";
+        }
+      });
+
+      showToast(`Valeurs chargées pour "${preset.planete_nom}"`);
     }
 
     function resetManualForm() {
-      applyPreset("", 1.00, 1.00, 255.00, 1.00, 365.25, "");
+      DATA_DICTIONARY_COLUMNS.forEach(col => {
+        const el = document.getElementById(col.key);
+        if (!el) return;
+        if (col.type === "binary") {
+          el.value = "0";
+        } else {
+          el.value = "";
+        }
+      });
+      document.getElementById("planete_rayon_terre").value = "1.00";
+      document.getElementById("planete_masse_terre").value = "1.00";
+      document.getElementById("planete_flux_recu_terre").value = "1.00";
+      document.getElementById("etoile_temperature_k").value = "5778.00";
+
       document.getElementById("out-statut").textContent = "—";
       document.getElementById("out-score").textContent = "—";
       document.getElementById("out-target").textContent = "—";
@@ -711,23 +1137,37 @@
     }
 
     function buildManualPayload() {
-      const refVal = document.getElementById("p_habitable_ref").value;
-      return {
-        P_NAME: (document.getElementById("p_name").value || "Sans nom").trim(),
-        P_RADIUS: roundCenti(document.getElementById("p_radius").value, 1.00),
-        P_MASS: roundCenti(document.getElementById("p_mass").value, 1.00),
-        P_TEMP_EQUIL: roundCenti(document.getElementById("p_temp_equil").value, 255.00),
-        P_FLUX: roundCenti(document.getElementById("p_flux").value, 1.00),
-        P_PERIOD: roundCenti(document.getElementById("p_period").value, 365.25),
-        P_HABITABLE_REF: refVal === "" ? null : parseInt(refVal, 10)
-      };
+      const payload = {};
+      DATA_DICTIONARY_COLUMNS.forEach(col => {
+        const el = document.getElementById(col.key);
+        const rawVal = el ? el.value.trim() : "";
+
+        if (col.type === "str") {
+          payload[col.key] = rawVal !== "" ? rawVal : null;
+        } else if (col.type === "int_cat" || col.type === "binary") {
+          payload[col.key] = rawVal === "" ? null : parseInt(rawVal, 10);
+        } else if (col.type === "cat") {
+          payload[col.key] = rawVal === "" ? null : rawVal;
+        } else if (col.type === "num") {
+          payload[col.key] = parseNullableNumber(rawVal);
+        }
+      });
+
+      if (!payload.planete_nom) payload.planete_nom = "Sans nom";
+      if (!payload.etoile_nom && payload.planete_nom !== "Sans nom") {
+        const parts = payload.planete_nom.split(" ");
+        payload.etoile_nom = parts.length > 1 ? parts.slice(0, -1).join(" ") : payload.planete_nom;
+      }
+      return payload;
     }
 
     async function handleManualSubmit(event) {
       event.preventDefault();
 
-      ["p_radius", "p_mass", "p_temp_equil", "p_flux", "p_period"].forEach(id => {
-        formatToTwoDecimals(document.getElementById(id));
+      DATA_DICTIONARY_COLUMNS.forEach(col => {
+        if (col.type === "num") {
+          formatNumericInput(document.getElementById(col.key));
+        }
       });
 
       const payload = buildManualPayload();
@@ -735,15 +1175,8 @@
       btn.disabled = true;
       btn.textContent = "Envoi en cours...";
 
-      const formattedJsonDisplay = JSON.stringify(payload, (key, value) => {
-        if (["P_RADIUS", "P_MASS", "P_TEMP_EQUIL", "P_FLUX", "P_PERIOD"].includes(key) && typeof value === "number") {
-          return Number(value.toFixed(2));
-        }
-        return value;
-      }, 2);
-
-      document.getElementById("out-json").textContent = formattedJsonDisplay;
-      document.getElementById("out-target").textContent = payload.P_NAME;
+      document.getElementById("out-json").textContent = JSON.stringify(payload, null, 2);
+      document.getElementById("out-target").textContent = `${payload.planete_nom} (${payload.etoile_nom || "—"})`;
 
       const result = await analyserPlanetePython(payload);
 
@@ -786,20 +1219,58 @@
     }
 
     function normalizeRowToCenti(rawRow, index) {
-      const upper = {};
+      const byLower = {};
       for (const [k, v] of Object.entries(rawRow)) {
-        upper[k.trim().toUpperCase()] = v;
+        byLower[k.trim().toLowerCase()] = v;
       }
 
-      return {
-        P_NAME: String(upper.P_NAME ?? upper.NOM ?? upper.NAME ?? `Planète #${index + 1}`),
-        P_RADIUS: roundCenti(upper.P_RADIUS ?? upper.RAYON_TERRE ?? upper.RADIUS, 1.00),
-        P_MASS: roundCenti(upper.P_MASS ?? upper.MASSE_TERRE ?? upper.MASS, 1.00),
-        P_TEMP_EQUIL: roundCenti(upper.P_TEMP_EQUIL ?? upper.TEMP_EQUILIBRE_K ?? upper.TEQ, 255.00),
-        P_FLUX: roundCenti(upper.P_FLUX ?? upper.FLUX_STELLAIRE_TERRE ?? upper.FLUX, 1.00),
-        P_PERIOD: roundCenti(upper.P_PERIOD ?? upper.PERIOD, 365.25),
-        STATUT: upper.STATUT ?? upper.P_HABITABLE ?? "En attente Python"
+      const pick = (col) => {
+        const direct = byLower[col.key.toLowerCase()];
+        if (direct !== undefined && direct !== null && String(direct).trim() !== "") return direct;
+        const legacy = byLower[col.rawKey.toLowerCase()];
+        if (legacy !== undefined && legacy !== null && String(legacy).trim() !== "") return legacy;
+        return null;
       };
+
+      const normalized = {};
+      DATA_DICTIONARY_COLUMNS.forEach(col => {
+        const val = pick(col);
+        if (col.type === "str") {
+          normalized[col.key] = val !== null ? String(val).trim() : null;
+        } else if (col.type === "int_cat") {
+          const parsed = val !== null ? parseInt(val, 10) : NaN;
+          normalized[col.key] = Number.isNaN(parsed) ? null : parsed;
+        } else if (col.type === "binary") {
+          const parsed = val !== null ? parseInt(val, 10) : NaN;
+          normalized[col.key] = Number.isNaN(parsed) ? null : Math.abs(parsed);
+        } else if (col.type === "cat") {
+          if (val === null) {
+            normalized[col.key] = null;
+          } else {
+            const trimmed = String(val).trim();
+            normalized[col.key] = col.key === "masse_origine"
+              ? (MASS_ORIGIN_MAP[trimmed] || trimmed)
+              : trimmed;
+          }
+        } else if (col.type === "num") {
+          normalized[col.key] = parseNullableNumber(val);
+        }
+      });
+
+      if (!normalized.planete_nom) {
+        normalized.planete_nom = `Planète #${index + 1}`;
+      }
+      if (!normalized.etoile_nom && normalized.planete_nom) {
+        const parts = normalized.planete_nom.split(" ");
+        normalized.etoile_nom = parts.length > 1 ? parts.slice(0, -1).join(" ") : normalized.planete_nom;
+      }
+
+      const rawStatut = byLower.statut ?? byLower.prediction ?? byLower.habitabilite_libelle;
+      normalized._statut = rawStatut !== undefined && rawStatut !== null && String(rawStatut).trim() !== ""
+        ? String(rawStatut).trim()
+        : (normalized.habitabilite_classe !== null ? `Classe HWC : ${normalized.habitabilite_classe}` : "En attente Python");
+
+      return normalized;
     }
 
     async function processUploadedFile(file) {
@@ -882,10 +1353,12 @@
         `${rows.length} ligne(s) chargée(s) • ${sizeKb} Ko`;
 
       const tableWrapper = document.getElementById("table-wrapper");
+      const thead = document.getElementById("table-head");
       const tbody = document.getElementById("table-body");
       const exportBtn = document.getElementById("btn-export-csv");
 
       document.getElementById("table-count").textContent = `${rows.length} ligne(s)`;
+      thead.innerHTML = "";
       tbody.innerHTML = "";
 
       if (rows.length === 0) {
@@ -897,25 +1370,53 @@
       tableWrapper.classList.remove("hidden");
       exportBtn.classList.remove("hidden");
 
+      const headerRow = document.createElement("tr");
+      DATA_DICTIONARY_COLUMNS.forEach(col => {
+        const th = document.createElement("th");
+        const alignClass = col.type === "num" || col.type === "binary" || col.type === "int_cat" ? "text-right" : "";
+        th.className = `py-2.5 px-3 font-semibold border-b border-slate-800 ${alignClass}`;
+        th.textContent = col.label;
+        headerRow.appendChild(th);
+      });
+      const statusTh = document.createElement("th");
+      statusTh.className = "py-2.5 px-3 font-semibold border-b border-slate-800";
+      statusTh.textContent = "Statut / Résultat";
+      headerRow.appendChild(statusTh);
+      thead.appendChild(headerRow);
+
       rows.slice(0, 200).forEach(row => {
         const tr = document.createElement("tr");
         tr.className = "hover:bg-slate-900/80 transition";
-        tr.innerHTML = `
-          <td class="py-2 px-3 font-sans font-medium text-white">${row.P_NAME}</td>
-          <td class="py-2 px-3 text-right">${formatCentiStr(row.P_RADIUS)}</td>
-          <td class="py-2 px-3 text-right">${formatCentiStr(row.P_MASS)}</td>
-          <td class="py-2 px-3 text-right">${formatCentiStr(row.P_TEMP_EQUIL)}</td>
-          <td class="py-2 px-3 text-right">${formatCentiStr(row.P_FLUX)}</td>
-          <td class="py-2 px-3 text-right">${formatCentiStr(row.P_PERIOD)}</td>
-          <td class="py-2 px-3 font-sans text-xs text-sky-300">${row.STATUT}</td>
-        `;
+
+        const cellsHtml = DATA_DICTIONARY_COLUMNS.map((col, idx) => {
+          const val = row[col.key];
+          if (val === null || val === undefined || val === "") {
+            const align = col.type === "num" || col.type === "binary" || col.type === "int_cat" ? "text-right" : "";
+            return `<td class="py-2 px-3 text-slate-500 ${align}">—</td>`;
+          }
+          if (col.type === "num") {
+            return `<td class="py-2 px-3 text-right">${escapeHtml(formatNumericStr(val))}</td>`;
+          }
+          if (col.type === "binary" || col.type === "int_cat") {
+            return `<td class="py-2 px-3 text-right">${escapeHtml(val)}</td>`;
+          }
+          const primaryStyle = idx === 0 ? "font-sans font-medium text-white" : "font-sans text-slate-200";
+          return `<td class="py-2 px-3 ${primaryStyle}">${escapeHtml(val)}</td>`;
+        }).join("");
+
+        tr.innerHTML = `${cellsHtml}<td class="py-2 px-3 font-sans text-xs text-sky-300">${escapeHtml(row._statut)}</td>`;
         tbody.appendChild(tr);
+      });
+
+      const firstRowClean = {};
+      DATA_DICTIONARY_COLUMNS.forEach(col => {
+        firstRowClean[col.key] = rows[0][col.key];
       });
 
       document.getElementById("out-json").textContent = JSON.stringify({
         file_name: fileName,
         total_rows: rows.length,
-        preview_first_row: rows[0]
+        preview_first_row: firstRowClean
       }, null, 2);
 
       showToast(`${rows.length} planète(s) chargée(s).`);
@@ -923,26 +1424,25 @@
 
     function exportFormattedCSV() {
       if (!currentFormattedRows.length) return;
-      const headers = ["P_NAME", "P_RADIUS", "P_MASS", "P_TEMP_EQUIL", "P_FLUX", "P_PERIOD", "STATUT"];
+      const headers = DATA_DICTIONARY_COLUMNS.map(col => col.key);
       const lines = [headers.join(",")];
 
       currentFormattedRows.forEach(r => {
-        lines.push([
-          `"${String(r.P_NAME).replace(/"/g, '""')}"`,
-          formatCentiStr(r.P_RADIUS),
-          formatCentiStr(r.P_MASS),
-          formatCentiStr(r.P_TEMP_EQUIL),
-          formatCentiStr(r.P_FLUX),
-          formatCentiStr(r.P_PERIOD),
-          `"${String(r.STATUT).replace(/"/g, '""')}"`
-        ].join(","));
+        const values = DATA_DICTIONARY_COLUMNS.map(col => {
+          const val = r[col.key];
+          if (val === null || val === undefined || val === "") return "";
+          if (col.type === "num") return formatNumericStr(val);
+          if (col.type === "binary" || col.type === "int_cat") return String(val);
+          return `"${String(val).replace(/"/g, '""')}"`;
+        });
+        lines.push(values.join(","));
       });
 
       const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "planetes_format_centieme.csv";
+      a.download = "planetes_dictionnaire_eve.csv";
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
