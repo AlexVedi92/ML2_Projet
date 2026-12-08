@@ -272,3 +272,6 @@ wandb/
 !.env.example
 .DS_Store
 Thumbs.db
+
+mlflow.db
+mlruns/
