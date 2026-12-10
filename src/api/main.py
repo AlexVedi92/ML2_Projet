@@ -9,6 +9,7 @@ from typing import AsyncIterator
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from db import PostgresInferenceRepository
 
 from .config import Settings, get_settings
 from .exceptions import register_exception_handlers
@@ -37,7 +38,15 @@ def create_app(
     configure_logging(resolved_settings.log_level)
 
     resolved_model_manager = model_manager or ModelManager(resolved_settings)
-    resolved_repository = repository or NullInferenceRepository()
+    if repository is not None:
+        resolved_repository = repository
+    elif resolved_settings.database_url and resolved_settings.database_url.strip():
+        resolved_repository = PostgresInferenceRepository(
+            resolved_settings.database_url
+        )
+    else:
+        resolved_repository = NullInferenceRepository()
+
     resolved_training_runner = training_runner or NullTrainingRunner()
 
     @asynccontextmanager
