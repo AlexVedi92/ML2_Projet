@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EVE</title>
+  <title>EVE — Exoplanet Vitality Evaluator</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -19,10 +19,9 @@
 
   <!-- Three.js -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  
-  <!-- CSS --->
-  <link href="interface.css" rel="stylesheet">
 
+  <!-- CSS -->
+  <link href="interface.css" rel="stylesheet">
 </head>
 <body class="antialiased selection:bg-sky-500 selection:text-slate-950">
 
@@ -39,10 +38,10 @@
 
   <!-- Conteneur Principal Centré -->
   <main class="relative z-10 min-h-screen w-full flex flex-col items-center justify-center p-4 sm:p-6 lg:p-10">
-    <div class="w-full max-w-5xl surface-panel rounded-2xl overflow-hidden">
+    <div class="w-full max-w-6xl surface-panel rounded-2xl overflow-hidden">
 
-      <!-- En-tête du Questionnaire -->
-      <header class="p-5 sm:p-7 border-b border-slate-800/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <!-- En-tête -->
+      <header class="p-5 sm:p-7 border-b border-slate-800/80 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div class="flex items-center gap-3">
           <div class="h-11 w-11 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-xl text-sky-300 shrink-0">
             🪐
@@ -52,13 +51,13 @@
               Projet EVE
             </h1>
             <p class="text-xs sm:text-sm text-slate-400">
-              Exoplanet Vitality Evaluator (<code class="text-sky-300">0.00</code>)
+              Exoplanet Vitality Evaluator • FastAPI, MLflow &amp; PostgreSQL
             </p>
           </div>
         </div>
 
-        <!-- Statut de connexion au Back-End Python + Contrôle du fond 3D -->
-        <div class="flex flex-col items-start sm:items-end gap-1.5">
+        <!-- Statut live de l'API, DB, MLflow, modèle actif + URL API -->
+        <div class="flex flex-col items-start lg:items-end gap-2">
           <div class="flex flex-wrap items-center gap-2">
             <button id="btn-toggle-3d" type="button" onclick="toggleScene3D()"
               class="inline-flex items-center gap-1.5 rounded-full bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 px-3 py-1 text-xs font-medium text-sky-300 transition cursor-pointer">
@@ -67,32 +66,63 @@
             </button>
             <span id="api-status-badge" class="inline-flex items-center gap-2 rounded-full bg-slate-800/90 border border-slate-700 px-3 py-1 text-xs font-medium text-slate-300">
               <span class="h-2 w-2 rounded-full bg-amber-400"></span>
-              Front-end prêt • Back-end Python
+              Vérification de l'API...
             </span>
           </div>
+
+          <!-- Pastilles dépendances + modèle actif -->
+          <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <span id="pill-db" class="rounded-md bg-slate-900/90 border border-slate-800 px-2 py-0.5 text-slate-400">
+              PostgreSQL : —
+            </span>
+            <span id="pill-mlflow" class="rounded-md bg-slate-900/90 border border-slate-800 px-2 py-0.5 text-slate-400">
+              MLflow : —
+            </span>
+            <span id="pill-model" class="rounded-md bg-slate-900/90 border border-slate-800 px-2 py-0.5 text-slate-300 font-mono">
+              Modèle : non chargé
+            </span>
+          </div>
+
           <div class="flex items-center gap-1.5">
             <label for="api-url-input" class="text-[11px] text-slate-400">URL API :</label>
             <input id="api-url-input" type="url" value="http://localhost:8000"
-              class="rounded-lg px-2 py-0.5 text-[11px] font-mono w-44 sm:w-48" />
+              onchange="checkApiHealth()"
+              class="rounded-lg px-2 py-0.5 text-[11px] font-mono w-44 sm:w-52" />
+            <button type="button" onclick="checkApiHealth()" title="Actualiser le statut API"
+              class="rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-2 py-0.5 text-[11px] text-slate-200 transition cursor-pointer">
+              ↻
+            </button>
+            <a id="link-docs" href="http://localhost:8000/docs" target="_blank" rel="noreferrer"
+              class="rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-2 py-0.5 text-[11px] text-sky-300 transition">
+              Swagger
+            </a>
           </div>
         </div>
       </header>
 
-      <!-- Barre de sélection des modes -->
+      <!-- Barre de sélection des 4 onglets -->
       <div class="px-5 sm:px-7 pt-5">
-        <div class="grid grid-cols-2 gap-2 rounded-xl bg-slate-950/90 p-1.5 border border-slate-800">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 rounded-xl bg-slate-950/90 p-1.5 border border-slate-800">
           <button id="tab-manual" type="button" onclick="switchMode('manual')"
-            class="rounded-lg py-2.5 px-4 text-xs sm:text-sm font-semibold transition-all bg-sky-500 text-slate-950 shadow">
+            class="rounded-lg py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all bg-sky-500 text-slate-950 shadow cursor-pointer">
             Saisie manuelle (1 planète)
           </button>
           <button id="tab-file" type="button" onclick="switchMode('file')"
-            class="rounded-lg py-2.5 px-4 text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white">
+            class="rounded-lg py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white cursor-pointer">
             Import de fichier (CSV / XLSX / Parquet)
+          </button>
+          <button id="tab-history" type="button" onclick="switchMode('history')"
+            class="rounded-lg py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white cursor-pointer">
+            Historique (PostgreSQL)
+          </button>
+          <button id="tab-train" type="button" onclick="switchMode('train')"
+            class="rounded-lg py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white cursor-pointer">
+            Entraînement (MLflow)
           </button>
         </div>
       </div>
 
-      <!-- Corps du Questionnaire -->
+      <!-- Corps de l'application -->
       <div class="p-5 sm:p-7 space-y-6">
 
         <!-- =============================================================== -->
@@ -108,19 +138,19 @@
             </div>
             <div class="flex flex-wrap gap-2">
               <button type="button" onclick="applyPreset('terre')"
-                class="rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition">
+                class="rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition cursor-pointer">
                 Terre
               </button>
               <button type="button" onclick="applyPreset('proxima_cen_b')"
-                class="rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition">
+                class="rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition cursor-pointer">
                 Proxima Cen b
               </button>
               <button type="button" onclick="applyPreset('kepler_186_f')"
-                class="rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition">
+                class="rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition cursor-pointer">
                 Kepler-186 f
               </button>
               <button type="button" onclick="applyPreset('venus')"
-                class="rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition">
+                class="rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition cursor-pointer">
                 Vénus
               </button>
             </div>
@@ -132,7 +162,6 @@
               1. Identifiants &amp; Classe d'habitabilité
             </h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <!-- planete_nom -->
               <div>
                 <label for="planete_nom" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Nom de la planète <span class="text-sky-400">*</span>
@@ -141,7 +170,6 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm" />
               </div>
 
-              <!-- etoile_nom -->
               <div>
                 <label for="etoile_nom" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Étoile hôte <span class="text-sky-400">*</span>
@@ -150,15 +178,14 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm" />
               </div>
 
-              <!-- habitabilite_classe -->
               <div class="sm:col-span-2 lg:col-span-1">
                 <label for="habitabilite_classe" class="block text-xs font-medium text-slate-300 mb-1.5">
-                  Classe HWC (optionnel)
+                  Classe HWC (référence optionnelle, ignorée par le modèle)
                 </label>
                 <select id="habitabilite_classe" class="w-full rounded-xl px-3.5 py-2.5 text-sm">
-                  <option value="">Non renseigné (à prédire)</option>
+                  <option value="" selected>Non renseigné (à prédire)</option>
                   <option value="0">0 — Non retenue HWC</option>
-                  <option value="1" selected>1 — Candidate prudente</option>
+                  <option value="1">1 — Candidate prudente</option>
                   <option value="2">2 — Candidate optimiste</option>
                 </select>
               </div>
@@ -171,7 +198,6 @@
               2. Paramètres physiques &amp; orbitaux de la planète
             </h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <!-- planete_rayon_terre -->
               <div>
                 <label for="planete_rayon_terre" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Rayon <span class="text-sky-400">*</span> (R⊕)
@@ -181,7 +207,6 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <!-- planete_masse_terre -->
               <div>
                 <label for="planete_masse_terre" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Masse <span class="text-sky-400">*</span> (M⊕)
@@ -191,7 +216,6 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <!-- planete_densite_terre -->
               <div>
                 <label for="planete_densite_terre" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Densité (ρ⊕)
@@ -201,7 +225,6 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <!-- planete_gravite_terre -->
               <div>
                 <label for="planete_gravite_terre" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Gravité (g⊕)
@@ -211,7 +234,6 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <!-- planete_vitesse_liberation_terre -->
               <div>
                 <label for="planete_vitesse_liberation_terre" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Vitesse de libération (v_esc,⊕)
@@ -221,7 +243,6 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <!-- planete_periode_jours -->
               <div>
                 <label for="planete_periode_jours" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Période orbitale (jours)
@@ -231,7 +252,6 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <!-- planete_demi_grand_axe_ua -->
               <div>
                 <label for="planete_demi_grand_axe_ua" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Demi-grand axe (UA)
@@ -241,7 +261,6 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <!-- planete_excentricite -->
               <div>
                 <label for="planete_excentricite" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Excentricité
@@ -251,7 +270,6 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <!-- planete_flux_recu_terre -->
               <div>
                 <label for="planete_flux_recu_terre" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Flux reçu <span class="text-sky-400">*</span> (S⊕)
@@ -261,7 +279,6 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <!-- planete_temp_equilibre_k -->
               <div>
                 <label for="planete_temp_equilibre_k" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Température d'équilibre (K)
@@ -279,27 +296,24 @@
               3. Paramètres de l'étoile hôte
             </h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <!-- etoile_masse_soleil -->
               <div>
                 <label for="etoile_masse_soleil" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Masse stellaire (M☉)
                 </label>
-                <input id="etoile_masse_soleil" type="number" step="any" min="0.0001" max="100" value="0.12" placeholder="Optionnel"
+                <input id="etoile_masse_soleil" type="number" step="any" min="0.0001" max="150" value="0.12" placeholder="Optionnel"
                   onblur="formatNumericInput(this)"
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <!-- etoile_rayon_soleil -->
               <div>
                 <label for="etoile_rayon_soleil" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Rayon stellaire (R☉)
                 </label>
-                <input id="etoile_rayon_soleil" type="number" step="any" min="0.0001" max="500" value="0.14" placeholder="Optionnel"
+                <input id="etoile_rayon_soleil" type="number" step="any" min="0.0001" max="1000" value="0.14" placeholder="Optionnel"
                   onblur="formatNumericInput(this)"
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <!-- etoile_temperature_k -->
               <div>
                 <label for="etoile_temperature_k" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Température stellaire <span class="text-sky-400">*</span> (K)
@@ -309,17 +323,15 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <!-- etoile_luminosite_soleil -->
               <div>
                 <label for="etoile_luminosite_soleil" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Luminosité stellaire (L☉)
                 </label>
-                <input id="etoile_luminosite_soleil" type="number" step="any" min="0.0000001" max="100000" value="0.0016" placeholder="Optionnel"
+                <input id="etoile_luminosite_soleil" type="number" step="any" min="0.0000001" max="1000000" value="0.0016" placeholder="Optionnel"
                   onblur="formatNumericInput(this)"
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <!-- etoile_metallicite_dex -->
               <div>
                 <label for="etoile_metallicite_dex" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Métallicité (dex)
@@ -329,17 +341,15 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <!-- etoile_age_gyr -->
               <div>
                 <label for="etoile_age_gyr" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Âge stellaire (Gyr)
                 </label>
-                <input id="etoile_age_gyr" type="number" step="any" min="0" max="13.8" value="" placeholder="Optionnel (≤ 13.80)"
+                <input id="etoile_age_gyr" type="number" step="any" min="0" max="20" value="" placeholder="Optionnel (≤ 13.80)"
                   onblur="formatNumericInput(this)"
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <!-- etoile_type_spectral -->
               <div class="sm:col-span-2 lg:col-span-3">
                 <label for="etoile_type_spectral" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Type spectral
@@ -367,7 +377,6 @@
               4. Détection, provenance &amp; indicateurs de bornes
             </h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <!-- methode_detection -->
               <div>
                 <label for="methode_detection" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Méthode de détection
@@ -388,7 +397,6 @@
                 </select>
               </div>
 
-              <!-- masse_origine -->
               <div class="sm:col-span-2">
                 <label for="masse_origine" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Origine de la masse
@@ -402,7 +410,6 @@
                 </select>
               </div>
 
-              <!-- masse_est_une_borne -->
               <div>
                 <label for="masse_est_une_borne" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Borne sur la masse
@@ -414,7 +421,6 @@
                 </select>
               </div>
 
-              <!-- excentricite_est_une_borne -->
               <div>
                 <label for="excentricite_est_une_borne" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Borne sur l'excentricité
@@ -426,7 +432,6 @@
                 </select>
               </div>
 
-              <!-- age_est_une_borne -->
               <div>
                 <label for="age_est_une_borne" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Borne sur l'âge stellaire
@@ -443,12 +448,12 @@
           <!-- Boutons d'action -->
           <div class="flex flex-col sm:flex-row items-center justify-end gap-3 pt-2">
             <button type="button" onclick="resetManualForm()"
-              class="w-full sm:w-auto rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-200 transition">
+              class="w-full sm:w-auto rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-4 py-2.5 text-sm font-medium text-slate-200 transition cursor-pointer">
               Réinitialiser
             </button>
             <button id="btn-submit-manual" type="submit"
               class="w-full sm:w-auto rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold px-6 py-2.5 text-sm shadow-lg shadow-sky-500/20 transition cursor-pointer">
-              Envoyer au back-end Python
+              Prédire l'habitabilité
             </button>
           </div>
         </form>
@@ -471,7 +476,7 @@
               Glissez-déposez votre fichier ici ou cliquez pour parcourir
             </p>
             <p class="text-xs text-slate-400 mt-1">
-              Formats supportés : <span class="text-sky-300 font-medium">.csv</span>, <span class="text-sky-300 font-medium">.xlsx</span>, <span class="text-sky-300 font-medium">.parquet</span>
+              Formats supportés : <span class="text-sky-300 font-medium">.csv</span>, <span class="text-sky-300 font-medium">.xlsx</span>, <span class="text-sky-300 font-medium">.parquet</span> (POST /predict/file)
             </p>
           </div>
 
@@ -486,19 +491,19 @@
             </div>
             <button id="btn-export-csv" type="button" onclick="exportFormattedCSV()"
               class="hidden rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold px-4 py-2 text-xs transition cursor-pointer shrink-0">
-              Télécharger CSV formaté (dictionnaire EVE)
+              Télécharger CSV (dictionnaire EVE + prédictions)
             </button>
           </div>
 
           <!-- Tableau d'aperçu / résultats -->
           <div id="table-wrapper" class="hidden surface-subcard rounded-xl overflow-hidden">
             <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
-              <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                Aperçu des données (25 colonnes du dictionnaire)
+              <span id="table-title" class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                Résultats &amp; aperçu des données
               </span>
               <span id="table-count" class="text-xs text-slate-400">0 ligne</span>
             </div>
-            <div class="overflow-x-auto max-h-80">
+            <div class="overflow-x-auto max-h-96">
               <table class="w-full text-left border-collapse text-xs whitespace-nowrap">
                 <thead id="table-head" class="bg-slate-900/95 text-slate-300 sticky top-0"></thead>
                 <tbody id="table-body" class="divide-y divide-slate-800/70 text-slate-200 font-mono"></tbody>
@@ -508,12 +513,175 @@
         </div>
 
         <!-- =============================================================== -->
+        <!-- MODE 3 : HISTORIQUE POSTGRESQL (GET /inferences)                -->
+        <!-- =============================================================== -->
+        <div id="history-section" class="hidden space-y-4">
+          <div class="surface-subcard rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-sky-300">
+                Journal des inférences PostgreSQL
+              </h3>
+              <p id="history-meta" class="text-xs text-slate-400 mt-0.5">
+                Chargement de l'historique depuis GET /inferences...
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-history-prev" type="button" onclick="changeHistoryPage(-1)" disabled
+                class="rounded-lg bg-slate-800/90 hover:bg-slate-700 disabled:opacity-40 border border-slate-700 px-3 py-1.5 text-xs text-slate-200 transition cursor-pointer">
+                ← Précédent
+              </button>
+              <button id="btn-history-next" type="button" onclick="changeHistoryPage(1)" disabled
+                class="rounded-lg bg-slate-800/90 hover:bg-slate-700 disabled:opacity-40 border border-slate-700 px-3 py-1.5 text-xs text-slate-200 transition cursor-pointer">
+                Suivant →
+              </button>
+              <button type="button" onclick="loadInferences(historyOffset)"
+                class="rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold px-3 py-1.5 text-xs transition cursor-pointer">
+                Actualiser
+              </button>
+            </div>
+          </div>
+
+          <div id="history-error" class="hidden rounded-xl bg-rose-950/50 border border-rose-500/40 px-4 py-3 text-xs text-rose-200"></div>
+
+          <div class="surface-subcard rounded-xl overflow-hidden">
+            <div class="overflow-x-auto max-h-96">
+              <table class="w-full text-left border-collapse text-xs whitespace-nowrap">
+                <thead class="bg-slate-900/95 text-slate-300 sticky top-0">
+                  <tr>
+                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800">Horodatage</th>
+                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800">Planète</th>
+                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800">Prédiction</th>
+                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800 text-right">Probabilité</th>
+                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800">Modèle</th>
+                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800">Statut</th>
+                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800 text-right">Latence</th>
+                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800">ID inférence</th>
+                  </tr>
+                </thead>
+                <tbody id="history-body" class="divide-y divide-slate-800/70 text-slate-200 font-mono">
+                  <tr>
+                    <td colspan="8" class="py-6 px-4 text-center text-slate-400 font-sans">
+                      Ouvrez cet onglet ou cliquez sur Actualiser pour charger l'historique.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- MODE 4 : ENTRAÎNEMENT & PROMOTION MLFLOW (POST /train)          -->
+        <!-- =============================================================== -->
+        <form id="train-form" class="hidden space-y-5" onsubmit="handleTrainSubmit(event)">
+          <div class="surface-subcard rounded-xl p-4 space-y-4">
+            <div class="border-b border-slate-800 pb-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-sky-300">
+                Pipeline 3 étapes : Cleaning → Training → Validation &amp; Promotion MLflow
+              </h3>
+              <span class="text-[11px] text-slate-400">
+                Promu vers <code class="text-sky-300">@champion</code> uniquement si métrique ≥ seuil
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div>
+                <label for="train-dataset" class="block text-xs font-medium text-slate-300 mb-1.5">
+                  Jeu de données (dans TRAINING_DATA_DIR)
+                </label>
+                <input id="train-dataset" type="text" value="data.csv" required
+                  class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+              </div>
+
+              <div>
+                <label for="train-model-id" class="block text-xs font-medium text-slate-300 mb-1.5">
+                  Variante du catalogue (model_id)
+                </label>
+                <select id="train-model-id" class="w-full rounded-xl px-3.5 py-2.5 text-sm">
+                  <option value="rf" selected>rf — Forêt aléatoire équilibrée (features_app, défaut)</option>
+                  <option value="extra">extra — Extra Trees (features_app)</option>
+                  <option value="hist">hist — HistGradientBoosting (features_app)</option>
+                  <option value="rf_etendu">rf_etendu — Forêt aléatoire (features_etendu)</option>
+                  <option value="hist_etendu">hist_etendu — HistGradientBoosting (features_etendu)</option>
+                  <option value="logit_l2_std">logit_l2_std — Régression logistique L2</option>
+                  <option value="logit_l2_etendu">logit_l2_etendu — Logistique L2 (features_etendu)</option>
+                  <option value="dummy">dummy — Référence naïve (pour tester un rejet sous seuil)</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="train-threshold" class="block text-xs font-medium text-slate-300 mb-1.5">
+                  Seuil de promotion (AP CV)
+                </label>
+                <input id="train-threshold" type="number" step="0.01" min="0" max="1" value="0.85" required
+                  class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
+              </div>
+
+              <div>
+                <label for="train-api-key" class="block text-xs font-medium text-slate-300 mb-1.5">
+                  X-API-Key (si configurée)
+                </label>
+                <input id="train-api-key" type="password" value="" placeholder="Optionnel"
+                  class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono bg-[#0b1120] border border-[#334155] text-slate-100" />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <p class="text-[11px] text-slate-400">
+                Astuce démo : lancez <code class="text-slate-200">rf</code> (seuil <code class="text-slate-200">0.85</code>) pour promouvoir, puis <code class="text-slate-200">dummy</code> pour vérifier que le modèle actif reste inchangé.
+              </p>
+              <button id="btn-submit-train" type="submit"
+                class="rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold px-5 py-2.5 text-sm shadow-lg shadow-sky-500/20 transition cursor-pointer">
+                Lancer POST /train
+              </button>
+            </div>
+          </div>
+
+          <!-- Bilan d'entraînement -->
+          <div id="train-result-card" class="hidden surface-subcard rounded-xl p-4 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+              <div class="flex items-center gap-2.5">
+                <span id="train-status-badge" class="rounded-full px-3 py-1 text-xs font-bold uppercase">—</span>
+                <span id="train-message" class="text-xs sm:text-sm text-slate-200">—</span>
+              </div>
+              <span id="train-duration" class="text-xs font-mono text-slate-400">—</span>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <div class="rounded-lg bg-slate-950/90 p-3 border border-slate-800">
+                <span class="block text-[11px] text-slate-400">Métrique / Seuil</span>
+                <span id="train-metric-summary" class="mt-1 block font-mono font-bold text-white">—</span>
+              </div>
+              <div class="rounded-lg bg-slate-950/90 p-3 border border-slate-800">
+                <span class="block text-[11px] text-slate-400">Version enregistrée</span>
+                <span id="train-reg-version" class="mt-1 block font-mono font-semibold text-sky-300">—</span>
+              </div>
+              <div class="rounded-lg bg-slate-950/90 p-3 border border-slate-800">
+                <span class="block text-[11px] text-slate-400">Version active (@champion)</span>
+                <span id="train-active-version" class="mt-1 block font-mono font-semibold text-emerald-300">—</span>
+              </div>
+              <div class="rounded-lg bg-slate-950/90 p-3 border border-slate-800">
+                <span class="block text-[11px] text-slate-400">Run ID MLflow</span>
+                <span id="train-run-id" class="mt-1 block font-mono text-slate-300 truncate">—</span>
+              </div>
+            </div>
+
+            <div>
+              <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                Métriques détaillées (validation croisée &amp; test)
+              </span>
+              <div id="train-metrics-grid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2 text-xs"></div>
+            </div>
+          </div>
+        </form>
+
+        <!-- =============================================================== -->
         <!-- ZONE DE SORTIE / RÉPONSE DU BACK-END PYTHON                     -->
         <!-- =============================================================== -->
         <section class="surface-subcard rounded-2xl p-4 sm:p-5 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Réponse du Back-End Python
+              Réponse de l'API FastAPI
             </h2>
             <span id="response-source-tag" class="rounded-md bg-slate-800 border border-slate-700 px-2.5 py-0.5 text-[11px] font-medium text-slate-300">
               En attente de soumission
@@ -526,7 +694,7 @@
               <span id="out-statut" class="mt-1 block text-sm sm:text-base font-bold text-sky-300">—</span>
             </div>
             <div class="rounded-xl bg-slate-950/90 p-3.5 border border-slate-800">
-              <span class="block text-[11px] text-slate-400">Score / Indice ESI</span>
+              <span class="block text-[11px] text-slate-400">Probabilité d'habitabilité</span>
               <span id="out-score" class="mt-1 block text-sm sm:text-base font-bold font-mono text-white">—</span>
             </div>
             <div class="rounded-xl bg-slate-950/90 p-3.5 border border-slate-800">
@@ -535,15 +703,28 @@
             </div>
           </div>
 
-          <!-- Récapitulatif JSON formaté à 2 décimales envoyé au back-end -->
+          <!-- Traçabilité MLflow + PostgreSQL -->
+          <div id="out-trace" class="hidden rounded-xl bg-slate-950/90 px-3.5 py-2.5 border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300 font-mono">
+            <span id="trace-model">—</span>
+            <span id="trace-id">—</span>
+            <span id="trace-latency">—</span>
+          </div>
+
+          <!-- Encart d'erreur détaillée si 4xx / 5xx -->
+          <div id="out-error-box" class="hidden rounded-xl bg-rose-950/50 border border-rose-500/40 px-4 py-3 text-xs text-rose-200 space-y-1">
+            <p id="out-error-title" class="font-semibold"></p>
+            <ul id="out-error-details" class="list-disc pl-5 text-rose-300/90 space-y-0.5"></ul>
+          </div>
+
+          <!-- Récapitulatif JSON (payload envoyé / réponse) -->
           <div class="rounded-xl bg-slate-950/90 p-3.5 border border-slate-800">
             <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[11px] font-medium text-slate-400">Payload formaté (prêt pour FastAPI / Flask) :</span>
-              <button type="button" onclick="copyPayload()" class="text-[11px] text-sky-400 hover:text-sky-300 font-medium">
+              <span id="out-json-title" class="text-[11px] font-medium text-slate-400">JSON échangé avec l'API :</span>
+              <button type="button" onclick="copyPayload()" class="text-[11px] text-sky-400 hover:text-sky-300 font-medium cursor-pointer">
                 Copier le JSON
               </button>
             </div>
-            <pre id="out-json" class="text-xs font-mono text-slate-300 overflow-x-auto leading-relaxed">{}</pre>
+            <pre id="out-json" class="text-xs font-mono text-slate-300 overflow-x-auto max-h-72 leading-relaxed">{}</pre>
           </div>
         </section>
 
@@ -553,7 +734,7 @@
 
   <script>
     // =========================================================================
-    // 0. SCÈNE 3D THREE.JS (FOND PLANÉTAIRE SANS PLANÈTE SÉLECTIONNÉE)
+    // 0. SCÈNE 3D THREE.JS (FOND PLANÉTAIRE)
     // =========================================================================
     let scene3DEnabled = true;
     let scene, camera, renderer, starSystemGroup;
@@ -616,6 +797,7 @@
     }
 
     function initScene3D() {
+      if (typeof THREE === "undefined") return;
       const canvas = document.getElementById("bg-canvas");
       scene = new THREE.Scene();
       scene.fog = new THREE.FogExp2(0x060911, 0.011);
@@ -629,8 +811,7 @@
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.setClearColor(0x060911, 1);
 
-      const ambientLight = new THREE.AmbientLight(0x334155, 0.95);
-      scene.add(ambientLight);
+      scene.add(new THREE.AmbientLight(0x334155, 0.95));
 
       const starLight = new THREE.PointLight(0xfff1c1, 2.6, 160);
       starLight.position.set(-14, 4, -10);
@@ -764,8 +945,13 @@
     // =========================================================================
     // 1. DICTIONNAIRE DE DONNÉES EVE (25 COLONNES) & FORMATAGE NUMÉRIQUE
     // =========================================================================
-    const DEFAULT_API_BASE_URL = "http://localhost:8000";
+    const DEFAULT_API_BASE_URL = (
+      window.location.protocol === "http:" || window.location.protocol === "https:"
+    ) ? window.location.origin : "http://localhost:8000";
+
     let currentFormattedRows = [];
+    let historyOffset = 0;
+    const HISTORY_LIMIT = 25;
 
     const DATA_DICTIONARY_COLUMNS = [
       { key: "planete_nom",                      rawKey: "P_NAME",               label: "Nom de la planète",                type: "str" },
@@ -806,7 +992,7 @@
       terre: {
         planete_nom: "Terre",
         etoile_nom: "Soleil",
-        habitabilite_classe: "1",
+        habitabilite_classe: "",
         planete_rayon_terre: 1.00,
         planete_masse_terre: 1.00,
         planete_densite_terre: 1.00,
@@ -833,7 +1019,7 @@
       proxima_cen_b: {
         planete_nom: "Proxima Cen b",
         etoile_nom: "Proxima Cen",
-        habitabilite_classe: "1",
+        habitabilite_classe: "",
         planete_rayon_terre: 1.03,
         planete_masse_terre: 1.07,
         planete_densite_terre: 0.98,
@@ -860,7 +1046,7 @@
       kepler_186_f: {
         planete_nom: "Kepler-186 f",
         etoile_nom: "Kepler-186",
-        habitabilite_classe: "1",
+        habitabilite_classe: "",
         planete_rayon_terre: 1.17,
         planete_masse_terre: 1.71,
         planete_densite_terre: 1.07,
@@ -887,7 +1073,7 @@
       venus: {
         planete_nom: "Vénus",
         etoile_nom: "Soleil",
-        habitabilite_classe: "0",
+        habitabilite_classe: "",
         planete_rayon_terre: 0.95,
         planete_masse_terre: 0.82,
         planete_densite_terre: 0.95,
@@ -949,6 +1135,21 @@
       return parsed.toFixed(2);
     }
 
+    function formatPercent(prob) {
+      if (prob === null || prob === undefined || Number.isNaN(Number(prob))) return "—";
+      return `${(Number(prob) * 100).toFixed(2)} % (${Number(prob).toFixed(4)})`;
+    }
+
+    function formatTimestamp(isoStr) {
+      if (!isoStr) return "—";
+      const d = new Date(isoStr);
+      if (Number.isNaN(d.getTime())) return String(isoStr);
+      return d.toLocaleString("fr-FR", {
+        day: "2-digit", month: "2-digit", year: "numeric",
+        hour: "2-digit", minute: "2-digit", second: "2-digit"
+      });
+    }
+
     function formatNumericInput(inputEl) {
       if (!inputEl) return;
       if (inputEl.value.trim() === "") return;
@@ -968,10 +1169,122 @@
     }
 
     // =========================================================================
-    // 2. HOOKS ASYNCHRONES PRÊTS POUR LE BACK-END PYTHON (FASTAPI / FLASK)
+    // 2. DIAGNOSTIC LIVE (GET /health & GET /model/info) & GESTION ERREURS
+    // =========================================================================
+    function renderServicePill(elId, label, state) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      const styles = {
+        ok: "rounded-md bg-emerald-500/15 border border-emerald-400/30 px-2 py-0.5 text-emerald-300",
+        not_configured: "rounded-md bg-amber-500/15 border border-amber-400/30 px-2 py-0.5 text-amber-300",
+        unavailable: "rounded-md bg-rose-500/15 border border-rose-400/30 px-2 py-0.5 text-rose-300"
+      };
+      const labels = { ok: "ok", not_configured: "non configuré", unavailable: "indisponible" };
+      el.className = styles[state] || "rounded-md bg-slate-900/90 border border-slate-800 px-2 py-0.5 text-slate-400";
+      el.textContent = `${label} : ${labels[state] || state || "—"}`;
+    }
+
+    async function checkApiHealth() {
+      const baseUrl = getApiBaseUrl();
+      const docsLink = document.getElementById("link-docs");
+      if (docsLink) docsLink.href = `${baseUrl}/docs`;
+
+      const badge = document.getElementById("api-status-badge");
+      const modelPill = document.getElementById("pill-model");
+
+      try {
+        const resp = await fetch(`${baseUrl}/health`, { method: "GET" });
+        const data = await resp.json();
+
+        const services = data.services || {};
+        renderServicePill("pill-db", "PostgreSQL", services.database);
+        renderServicePill("pill-mlflow", "MLflow", services.mlflow);
+
+        if (data.status === "healthy") {
+          badge.innerHTML = `<span class="h-2 w-2 rounded-full bg-emerald-400"></span> API saine (healthy)`;
+          badge.className = "inline-flex items-center gap-2 rounded-full bg-emerald-500/15 border border-emerald-400/30 px-3 py-1 text-xs font-medium text-emerald-300";
+        } else if (data.status === "degraded") {
+          badge.innerHTML = `<span class="h-2 w-2 rounded-full bg-amber-400"></span> API dégradée (modèle ou service manquant)`;
+          badge.className = "inline-flex items-center gap-2 rounded-full bg-amber-500/15 border border-amber-400/30 px-3 py-1 text-xs font-medium text-amber-300";
+        } else {
+          badge.innerHTML = `<span class="h-2 w-2 rounded-full bg-rose-400"></span> Dépendance indisponible (503)`;
+          badge.className = "inline-flex items-center gap-2 rounded-full bg-rose-500/15 border border-rose-400/30 px-3 py-1 text-xs font-medium text-rose-300";
+        }
+
+        if (data.model && data.model.loaded) {
+          let thresholdTxt = "";
+          try {
+            const infoResp = await fetch(`${baseUrl}/model/info`);
+            if (infoResp.ok) {
+              const info = await infoResp.json();
+              thresholdTxt = ` • seuil ${Number(info.decision_threshold).toFixed(4)} (${info.feature_set || "custom"})`;
+            }
+          } catch (_) {
+            // Optionnel
+          }
+          modelPill.className = "rounded-md bg-sky-500/15 border border-sky-400/30 px-2 py-0.5 text-sky-200 font-mono";
+          modelPill.textContent = `Modèle : ${data.model.name}@${data.model.alias} v${data.model.version}${thresholdTxt}`;
+        } else {
+          modelPill.className = "rounded-md bg-amber-500/15 border border-amber-400/30 px-2 py-0.5 text-amber-200 font-mono";
+          modelPill.textContent = "Modèle : aucun chargé (lancez POST /train)";
+        }
+      } catch (err) {
+        badge.innerHTML = `<span class="h-2 w-2 rounded-full bg-slate-500"></span> API hors ligne (${escapeHtml(baseUrl)})`;
+        badge.className = "inline-flex items-center gap-2 rounded-full bg-slate-800/90 border border-slate-700 px-3 py-1 text-xs font-medium text-slate-300";
+        renderServicePill("pill-db", "PostgreSQL", "—");
+        renderServicePill("pill-mlflow", "MLflow", "—");
+        modelPill.className = "rounded-md bg-slate-900/90 border border-slate-800 px-2 py-0.5 text-slate-400 font-mono";
+        modelPill.textContent = "Modèle : API injoignable";
+      }
+    }
+
+    function clearOutputError() {
+      document.getElementById("out-error-box").classList.add("hidden");
+      document.getElementById("out-error-title").textContent = "";
+      document.getElementById("out-error-details").innerHTML = "";
+    }
+
+    function showOutputError(status, errPayload) {
+      const box = document.getElementById("out-error-box");
+      const title = document.getElementById("out-error-title");
+      const list = document.getElementById("out-error-details");
+
+      const code = (errPayload && errPayload.error_code) ? errPayload.error_code : `HTTP_${status}`;
+      const msg = (errPayload && errPayload.message) ? errPayload.message : `Erreur HTTP ${status}`;
+      title.textContent = `[${status} ${code}] ${msg}`;
+
+      list.innerHTML = "";
+      if (errPayload && Array.isArray(errPayload.details) && errPayload.details.length > 0) {
+        errPayload.details.forEach(d => {
+          const li = document.createElement("li");
+          li.textContent = `${d.field ? d.field + " : " : ""}${d.reason}${d.received !== undefined ? ` (reçu : ${d.received})` : ""}`;
+          list.appendChild(li);
+        });
+      }
+      box.classList.remove("hidden");
+    }
+
+    function renderTraceability(modelText, idText, latencyText) {
+      const box = document.getElementById("out-trace");
+      document.getElementById("trace-model").textContent = modelText;
+      document.getElementById("trace-id").textContent = idText;
+      document.getElementById("trace-latency").textContent = latencyText;
+      box.classList.remove("hidden");
+    }
+
+    async function parseErrorResponse(response) {
+      try {
+        return await response.json();
+      } catch (_) {
+        return { error_code: `HTTP_${response.status}`, message: response.statusText || "Erreur HTTP", details: [] };
+      }
+    }
+
+    // =========================================================================
+    // 3. APPELS API : POST /predict & POST /predict/file
     // =========================================================================
     async function analyserPlanetePython(payload) {
-      const endpoint = `${getApiBaseUrl()}/api/predict`;
+      const endpoint = `${getApiBaseUrl()}/predict`;
       try {
         const response = await fetch(endpoint, {
           method: "POST",
@@ -980,30 +1293,40 @@
         });
 
         if (!response.ok) {
-          throw new Error(`Erreur HTTP ${response.status}`);
+          const errData = await parseErrorResponse(response);
+          return {
+            networkError: false,
+            ok: false,
+            httpStatus: response.status,
+            errorData: errData,
+            statut: `Erreur ${response.status} (${errData.error_code || "API"})`,
+            score: "—",
+            detail: errData.message || `Erreur HTTP ${response.status}`
+          };
         }
 
         const data = await response.json();
-        setApiStatus(true);
         return {
-          online: true,
-          statut: data.statut ?? data.prediction ?? "Réponse reçue",
-          score: data.score !== undefined ? formatCentiStr(data.score) : "—",
-          detail: data.detail ?? "Analyse effectuée par le serveur Python."
+          networkError: false,
+          ok: true,
+          data,
+          statut: `${data.prediction_label} (classe ${data.prediction})`,
+          score: `${formatPercent(data.probability)} • seuil ${Number(data.decision_threshold).toFixed(4)}`,
+          detail: `Inférence enregistrée (modèle ${data.model_name}@${data.model_alias} v${data.model_version}).`
         };
       } catch (err) {
-        setApiStatus(false);
         return {
-          online: false,
-          statut: "En attente du serveur Python",
+          networkError: true,
+          ok: false,
+          statut: "API hors ligne",
           score: "—",
-          detail: `Serveur Python indisponible sur ${endpoint}. Le payload est prêt ci-dessous.`
+          detail: `Impossible de joindre ${endpoint}. Vérifiez que l'API FastAPI tourne.`
         };
       }
     }
 
     async function analyserFichierPython(file) {
-      const endpoint = `${getApiBaseUrl()}/api/predict-file`;
+      const endpoint = `${getApiBaseUrl()}/predict/file`;
       const formData = new FormData();
       formData.append("file", file);
 
@@ -1014,41 +1337,41 @@
         });
 
         if (!response.ok) {
-          throw new Error(`Erreur HTTP ${response.status}`);
+          const errData = await parseErrorResponse(response);
+          return {
+            networkError: false,
+            ok: false,
+            httpStatus: response.status,
+            errorData: errData,
+            statut: `Erreur ${response.status} (${errData.error_code || "API"})`,
+            score: "—",
+            data: null
+          };
         }
 
         const data = await response.json();
-        setApiStatus(true);
         return {
-          online: true,
-          statut: data.statut ?? "Fichier traité par Python",
-          score: data.score_moyen !== undefined ? formatCentiStr(data.score_moyen) : "Lot traité",
-          rows: Array.isArray(data.results) ? data.results : null
+          networkError: false,
+          ok: true,
+          data,
+          statut: `${data.habitable_count} habitable(s) / ${data.succeeded} validée(s)` + (data.failed ? ` • ${data.failed} erreur(s)` : ""),
+          score: data.average_probability !== null && data.average_probability !== undefined
+            ? `Moy. ${formatPercent(data.average_probability)}`
+            : "—",
         };
       } catch (err) {
-        setApiStatus(false);
         return {
-          online: false,
-          statut: "Aperçu local (Python hors ligne)",
+          networkError: true,
+          ok: false,
+          statut: "Aperçu local (API hors ligne)",
           score: "—",
-          rows: null
+          data: null
         };
-      }
-    }
-
-    function setApiStatus(isOnline) {
-      const badge = document.getElementById("api-status-badge");
-      if (isOnline) {
-        badge.innerHTML = `<span class="h-2 w-2 rounded-full bg-emerald-400"></span> Back-end Python connecté`;
-        badge.className = "inline-flex items-center gap-2 rounded-full bg-emerald-500/15 border border-emerald-400/30 px-3 py-1 text-xs font-medium text-emerald-300";
-      } else {
-        badge.innerHTML = `<span class="h-2 w-2 rounded-full bg-amber-400"></span> Mode Front-End (Python hors ligne)`;
-        badge.className = "inline-flex items-center gap-2 rounded-full bg-slate-800/90 border border-slate-700 px-3 py-1 text-xs font-medium text-slate-300";
       }
     }
 
     // =========================================================================
-    // 3. NOTIFICATIONS UI & PRESSE-PAPIERS
+    // 4. NOTIFICATIONS UI & PRESSE-PAPIERS
     // =========================================================================
     let toastTimer = null;
     function showToast(message) {
@@ -1056,7 +1379,7 @@
       document.getElementById("toast-message").textContent = message;
       banner.classList.remove("hidden");
       if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(hideToast, 4200);
+      toastTimer = setTimeout(hideToast, 4500);
     }
 
     function hideToast() {
@@ -1065,6 +1388,10 @@
 
     function copyPayload() {
       const text = document.getElementById("out-json").textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast("JSON copié dans le presse-papiers."));
+        return;
+      }
       const tempArea = document.createElement("textarea");
       tempArea.value = text;
       document.body.appendChild(tempArea);
@@ -1075,24 +1402,37 @@
     }
 
     // =========================================================================
-    // 4. NAVIGATION ENTRE MODES & SAISIE MANUELLE
+    // 5. NAVIGATION ENTRE ONGLETS & SAISIE MANUELLE
     // =========================================================================
     function switchMode(mode) {
-      const manualForm = document.getElementById("manual-form");
-      const fileSection = document.getElementById("file-section");
-      const tabManual = document.getElementById("tab-manual");
-      const tabFile = document.getElementById("tab-file");
+      const sections = {
+        manual: document.getElementById("manual-form"),
+        file: document.getElementById("file-section"),
+        history: document.getElementById("history-section"),
+        train: document.getElementById("train-form")
+      };
+      const tabs = {
+        manual: document.getElementById("tab-manual"),
+        file: document.getElementById("tab-file"),
+        history: document.getElementById("tab-history"),
+        train: document.getElementById("tab-train")
+      };
 
-      if (mode === "manual") {
-        manualForm.classList.remove("hidden");
-        fileSection.classList.add("hidden");
-        tabManual.className = "rounded-lg py-2.5 px-4 text-xs sm:text-sm font-semibold transition-all bg-sky-500 text-slate-950 shadow";
-        tabFile.className = "rounded-lg py-2.5 px-4 text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white";
-      } else {
-        manualForm.classList.add("hidden");
-        fileSection.classList.remove("hidden");
-        tabFile.className = "rounded-lg py-2.5 px-4 text-xs sm:text-sm font-semibold transition-all bg-sky-500 text-slate-950 shadow";
-        tabManual.className = "rounded-lg py-2.5 px-4 text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white";
+      const activeCls = "rounded-lg py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all bg-sky-500 text-slate-950 shadow cursor-pointer";
+      const idleCls = "rounded-lg py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white cursor-pointer";
+
+      Object.keys(sections).forEach(k => {
+        if (k === mode) {
+          sections[k].classList.remove("hidden");
+          tabs[k].className = activeCls;
+        } else {
+          sections[k].classList.add("hidden");
+          tabs[k].className = idleCls;
+        }
+      });
+
+      if (mode === "history") {
+        loadInferences(historyOffset);
       }
     }
 
@@ -1118,18 +1458,17 @@
       DATA_DICTIONARY_COLUMNS.forEach(col => {
         const el = document.getElementById(col.key);
         if (!el) return;
-        if (col.type === "binary") {
-          el.value = "0";
-        } else {
-          el.value = "";
-        }
+        el.value = col.type === "binary" ? "0" : "";
       });
       document.getElementById("planete_rayon_terre").value = "1.00";
       document.getElementById("planete_masse_terre").value = "1.00";
       document.getElementById("planete_flux_recu_terre").value = "1.00";
       document.getElementById("etoile_temperature_k").value = "5778.00";
 
+      clearOutputError();
+      document.getElementById("out-trace").classList.add("hidden");
       document.getElementById("out-statut").textContent = "—";
+      document.getElementById("out-statut").className = "mt-1 block text-sm sm:text-base font-bold text-sky-300";
       document.getElementById("out-score").textContent = "—";
       document.getElementById("out-target").textContent = "—";
       document.getElementById("out-json").textContent = "{}";
@@ -1163,6 +1502,7 @@
 
     async function handleManualSubmit(event) {
       event.preventDefault();
+      clearOutputError();
 
       DATA_DICTIONARY_COLUMNS.forEach(col => {
         if (col.type === "num") {
@@ -1173,26 +1513,55 @@
       const payload = buildManualPayload();
       const btn = document.getElementById("btn-submit-manual");
       btn.disabled = true;
-      btn.textContent = "Envoi en cours...";
+      btn.textContent = "Prédiction en cours...";
 
-      document.getElementById("out-json").textContent = JSON.stringify(payload, null, 2);
       document.getElementById("out-target").textContent = `${payload.planete_nom} (${payload.etoile_nom || "—"})`;
 
       const result = await analyserPlanetePython(payload);
+      const statutEl = document.getElementById("out-statut");
 
-      document.getElementById("out-statut").textContent = result.statut;
-      document.getElementById("out-score").textContent = result.score;
-      document.getElementById("response-source-tag").textContent = result.online
-        ? "Réponse API Python"
-        : "Front-end prêt (API hors ligne)";
+      if (result.ok) {
+        const d = result.data;
+        statutEl.textContent = result.statut;
+        statutEl.className = d.prediction === 1
+          ? "mt-1 block text-sm sm:text-base font-bold text-emerald-300"
+          : "mt-1 block text-sm sm:text-base font-bold text-amber-300";
+        document.getElementById("out-score").textContent = result.score;
+        document.getElementById("response-source-tag").textContent = "POST /predict • 200 OK";
+        renderTraceability(
+          `Modèle : ${d.model_name}@${d.model_alias} v${d.model_version}`,
+          `ID : ${d.inference_id}`,
+          `${d.latency_ms} ms • ${formatTimestamp(d.timestamp)}`
+        );
+        document.getElementById("out-json-title").textContent = "Réponse JSON (POST /predict) :";
+        document.getElementById("out-json").textContent = JSON.stringify({ request: payload, response: d }, null, 2);
+      } else if (!result.networkError) {
+        statutEl.textContent = result.statut;
+        statutEl.className = "mt-1 block text-sm sm:text-base font-bold text-rose-300";
+        document.getElementById("out-score").textContent = "—";
+        document.getElementById("out-trace").classList.add("hidden");
+        document.getElementById("response-source-tag").textContent = `POST /predict • ${result.httpStatus}`;
+        showOutputError(result.httpStatus, result.errorData);
+        document.getElementById("out-json-title").textContent = "Payload envoyé & erreur retournée :";
+        document.getElementById("out-json").textContent = JSON.stringify({ request: payload, error: result.errorData }, null, 2);
+      } else {
+        statutEl.textContent = result.statut;
+        statutEl.className = "mt-1 block text-sm sm:text-base font-bold text-slate-300";
+        document.getElementById("out-score").textContent = "—";
+        document.getElementById("out-trace").classList.add("hidden");
+        document.getElementById("response-source-tag").textContent = "API hors ligne";
+        document.getElementById("out-json-title").textContent = "Payload prêt pour POST /predict :";
+        document.getElementById("out-json").textContent = JSON.stringify(payload, null, 2);
+      }
 
       btn.disabled = false;
-      btn.textContent = "Envoyer au back-end Python";
+      btn.textContent = "Prédire l'habitabilité";
       showToast(result.detail);
+      checkApiHealth();
     }
 
     // =========================================================================
-    // 5. IMPORT DE FICHIER (CSV / XLSX / PARQUET) & TABLEAU AU CENTIÈME PRÈS
+    // 6. IMPORT DE FICHIER (CSV / XLSX / PARQUET) -> POST /predict/file
     // =========================================================================
     function handleDragOver(e) {
       e.preventDefault();
@@ -1265,15 +1634,82 @@
         normalized.etoile_nom = parts.length > 1 ? parts.slice(0, -1).join(" ") : normalized.planete_nom;
       }
 
-      const rawStatut = byLower.statut ?? byLower.prediction ?? byLower.habitabilite_libelle;
-      normalized._statut = rawStatut !== undefined && rawStatut !== null && String(rawStatut).trim() !== ""
-        ? String(rawStatut).trim()
-        : (normalized.habitabilite_classe !== null ? `Classe HWC : ${normalized.habitabilite_classe}` : "En attente Python");
-
+      normalized._prediction_label = null;
+      normalized._probability = null;
+      normalized._statut = "Aperçu local";
       return normalized;
     }
 
+    function mergeApiBatchResults(rows, apiData) {
+      if (!apiData || !Array.isArray(apiData.results)) return rows;
+      const byIndex = new Map(apiData.results.map(item => [item.row_index, item]));
+      return rows.map((row, idx) => {
+        const res = byIndex.get(idx);
+        if (!res) return row;
+        return {
+          ...row,
+          _prediction_label: res.prediction_label || (res.prediction !== null && res.prediction !== undefined ? String(res.prediction) : null),
+          _probability: res.probability,
+          _statut: res.status === "success"
+            ? `${res.prediction_label} (${formatPercent(res.probability)})`
+            : `Erreur : ${res.error || "ligne invalide"}`,
+          _status: res.status,
+          _inference_id: res.inference_id
+        };
+      });
+    }
+
+    function renderBatchApiTable(apiData, sizeKb) {
+      const results = apiData.results || [];
+      document.getElementById("file-meta-text").textContent =
+        `${apiData.total_rows} ligne(s) • ${apiData.succeeded} validée(s), ${apiData.failed} erreur(s) • ${sizeKb} Ko`;
+      document.getElementById("table-title").textContent = "Résultats par planète (POST /predict/file)";
+      document.getElementById("table-count").textContent = `${results.length} ligne(s)`;
+
+      const tableWrapper = document.getElementById("table-wrapper");
+      const thead = document.getElementById("table-head");
+      const tbody = document.getElementById("table-body");
+      document.getElementById("btn-export-csv").classList.add("hidden");
+
+      thead.innerHTML = "";
+      tbody.innerHTML = "";
+      if (!results.length) {
+        tableWrapper.classList.add("hidden");
+        return;
+      }
+      tableWrapper.classList.remove("hidden");
+
+      thead.innerHTML = `<tr>
+        <th class="py-2.5 px-3 font-semibold border-b border-slate-800 text-right">#</th>
+        <th class="py-2.5 px-3 font-semibold border-b border-slate-800">Planète</th>
+        <th class="py-2.5 px-3 font-semibold border-b border-slate-800">Étoile</th>
+        <th class="py-2.5 px-3 font-semibold border-b border-slate-800">Prédiction</th>
+        <th class="py-2.5 px-3 font-semibold border-b border-slate-800 text-right">Probabilité</th>
+        <th class="py-2.5 px-3 font-semibold border-b border-slate-800">Statut</th>
+        <th class="py-2.5 px-3 font-semibold border-b border-slate-800">ID inférence</th>
+      </tr>`;
+
+      results.slice(0, 200).forEach(item => {
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-900/80 transition";
+        const predClass = item.prediction === 1 ? "text-emerald-300" : "text-slate-200";
+        const statusTxt = item.status === "success" ? "success" : `error : ${item.error || ""}`;
+        const statusCls = item.status === "success" ? "text-emerald-300" : "text-rose-300";
+        tr.innerHTML = `
+          <td class="py-2 px-3 text-right text-slate-400">${item.row_index}</td>
+          <td class="py-2 px-3 font-sans font-medium text-white">${escapeHtml(item.planete_nom || "—")}</td>
+          <td class="py-2 px-3 font-sans text-slate-300">${escapeHtml(item.etoile_nom || "—")}</td>
+          <td class="py-2 px-3 font-sans ${predClass}">${escapeHtml(item.prediction_label || "—")}</td>
+          <td class="py-2 px-3 text-right">${escapeHtml(item.probability !== null && item.probability !== undefined ? formatPercent(item.probability) : "—")}</td>
+          <td class="py-2 px-3 font-sans ${statusCls}">${escapeHtml(statusTxt)}</td>
+          <td class="py-2 px-3 text-slate-400">${escapeHtml(item.inference_id || "—")}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
     async function processUploadedFile(file) {
+      clearOutputError();
       const ext = file.name.split(".").pop().toLowerCase();
       const sizeKb = formatCentiStr(file.size / 1024);
 
@@ -1285,36 +1721,53 @@
       document.getElementById("file-summary-bar").classList.remove("hidden");
       document.getElementById("file-name").textContent = file.name;
       document.getElementById("file-badge-ext").textContent = `.${ext}`;
-      document.getElementById("file-meta-text").textContent = `Taille : ${sizeKb} Ko • Envoi vers le back-end Python...`;
+      document.getElementById("file-meta-text").textContent = `Taille : ${sizeKb} Ko • Envoi vers POST /predict/file...`;
 
       const apiRes = await analyserFichierPython(file);
-
-      document.getElementById("out-statut").textContent = apiRes.statut;
-      document.getElementById("out-score").textContent = apiRes.score;
+      const statutEl = document.getElementById("out-statut");
       document.getElementById("out-target").textContent = file.name;
-      document.getElementById("response-source-tag").textContent = apiRes.online
-        ? "Réponse API Python"
-        : "Aperçu local (API hors ligne)";
+      statutEl.textContent = apiRes.statut;
+      document.getElementById("out-score").textContent = apiRes.score;
 
-      if (apiRes.rows && apiRes.rows.length > 0) {
-        currentFormattedRows = apiRes.rows.map((r, i) => normalizeRowToCenti(r, i));
-        renderTable(currentFormattedRows, file.name, sizeKb);
-        return;
+      if (apiRes.ok) {
+        const d = apiRes.data;
+        statutEl.className = "mt-1 block text-sm sm:text-base font-bold text-emerald-300";
+        document.getElementById("response-source-tag").textContent = "POST /predict/file • 200 OK";
+        renderTraceability(
+          `Modèle : ${d.model_name}@${d.model_alias} v${d.model_version}`,
+          `Lot : ${d.succeeded}/${d.total_rows} réussies`,
+          `${d.latency_ms} ms • ${formatTimestamp(d.timestamp)}`
+        );
+        document.getElementById("out-json-title").textContent = "Résumé JSON (POST /predict/file) :";
+        document.getElementById("out-json").textContent = JSON.stringify({
+          ...d,
+          results: d.results.slice(0, 10)
+        }, null, 2);
+        showToast(`Lot traité : ${d.habitable_count} planète(s) potentiellement habitable(s) sur ${d.succeeded}.`);
+      } else if (!apiRes.networkError) {
+        statutEl.className = "mt-1 block text-sm sm:text-base font-bold text-rose-300";
+        document.getElementById("out-trace").classList.add("hidden");
+        document.getElementById("response-source-tag").textContent = `POST /predict/file • ${apiRes.httpStatus}`;
+        showOutputError(apiRes.httpStatus, apiRes.errorData);
+        document.getElementById("out-json").textContent = JSON.stringify(apiRes.errorData, null, 2);
+        showToast(apiRes.errorData.message || "Erreur lors du traitement du fichier.");
+      } else {
+        statutEl.className = "mt-1 block text-sm sm:text-base font-bold text-amber-300";
+        document.getElementById("out-trace").classList.add("hidden");
+        document.getElementById("response-source-tag").textContent = "Aperçu local (API hors ligne)";
       }
 
       if (ext === "parquet") {
         currentFormattedRows = [];
-        document.getElementById("table-wrapper").classList.add("hidden");
-        document.getElementById("btn-export-csv").classList.add("hidden");
-        document.getElementById("file-meta-text").textContent =
-          `Taille : ${sizeKb} Ko • Fichier Parquet binaire prêt pour le traitement côté Python (/api/predict-file).`;
-        document.getElementById("out-json").textContent = JSON.stringify({
-          file_name: file.name,
-          format: "parquet",
-          size_kb: Number(sizeKb),
-          endpoint: `${getApiBaseUrl()}/api/predict-file`
-        }, null, 2);
-        showToast(`Fichier Parquet "${file.name}" prêt pour le back-end Python.`);
+        if (apiRes.ok && apiRes.data) {
+          renderBatchApiTable(apiRes.data, sizeKb);
+        } else {
+          document.getElementById("table-wrapper").classList.add("hidden");
+          document.getElementById("btn-export-csv").classList.add("hidden");
+          document.getElementById("file-meta-text").textContent =
+            `Taille : ${sizeKb} Ko • Fichier Parquet binaire (traitement assuré par POST /predict/file).`;
+        }
+        checkApiHealth();
         return;
       }
 
@@ -1323,8 +1776,9 @@
           header: true,
           skipEmptyLines: true,
           complete: function(results) {
-            currentFormattedRows = results.data.map((row, idx) => normalizeRowToCenti(row, idx));
-            renderTable(currentFormattedRows, file.name, sizeKb);
+            const parsed = results.data.map((row, idx) => normalizeRowToCenti(row, idx));
+            currentFormattedRows = apiRes.ok ? mergeApiBatchResults(parsed, apiRes.data) : parsed;
+            renderTable(currentFormattedRows, file.name, sizeKb, !apiRes.ok);
           },
           error: function(err) {
             showToast(`Erreur de lecture CSV : ${err.message}`);
@@ -1338,19 +1792,23 @@
             const workbook = XLSX.read(data, { type: "array" });
             const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
             const jsonRows = XLSX.utils.sheet_to_json(firstSheet);
-            currentFormattedRows = jsonRows.map((row, idx) => normalizeRowToCenti(row, idx));
-            renderTable(currentFormattedRows, file.name, sizeKb);
+            const parsed = jsonRows.map((row, idx) => normalizeRowToCenti(row, idx));
+            currentFormattedRows = apiRes.ok ? mergeApiBatchResults(parsed, apiRes.data) : parsed;
+            renderTable(currentFormattedRows, file.name, sizeKb, !apiRes.ok);
           } catch (err) {
             showToast(`Erreur de lecture XLSX : ${err.message}`);
           }
         };
         reader.readAsArrayBuffer(file);
       }
+
+      checkApiHealth();
     }
 
-    function renderTable(rows, fileName, sizeKb) {
+    function renderTable(rows, fileName, sizeKb, updateJsonPreview = false) {
       document.getElementById("file-meta-text").textContent =
         `${rows.length} ligne(s) chargée(s) • ${sizeKb} Ko`;
+      document.getElementById("table-title").textContent = "Aperçu & résultats (25 colonnes du dictionnaire + prédiction)";
 
       const tableWrapper = document.getElementById("table-wrapper");
       const thead = document.getElementById("table-head");
@@ -1371,6 +1829,11 @@
       exportBtn.classList.remove("hidden");
 
       const headerRow = document.createElement("tr");
+      const statusTh = document.createElement("th");
+      statusTh.className = "py-2.5 px-3 font-semibold border-b border-slate-800";
+      statusTh.textContent = "Prédiction API";
+      headerRow.appendChild(statusTh);
+
       DATA_DICTIONARY_COLUMNS.forEach(col => {
         const th = document.createElement("th");
         const alignClass = col.type === "num" || col.type === "binary" || col.type === "int_cat" ? "text-right" : "";
@@ -1378,15 +1841,15 @@
         th.textContent = col.label;
         headerRow.appendChild(th);
       });
-      const statusTh = document.createElement("th");
-      statusTh.className = "py-2.5 px-3 font-semibold border-b border-slate-800";
-      statusTh.textContent = "Statut / Résultat";
-      headerRow.appendChild(statusTh);
       thead.appendChild(headerRow);
 
       rows.slice(0, 200).forEach(row => {
         const tr = document.createElement("tr");
         tr.className = "hover:bg-slate-900/80 transition";
+
+        const statusCls = row._status === "error"
+          ? "text-rose-300"
+          : (row._prediction_label === "Potentiellement habitable" ? "text-emerald-300 font-semibold" : "text-sky-300");
 
         const cellsHtml = DATA_DICTIONARY_COLUMNS.map((col, idx) => {
           const val = row[col.key];
@@ -1404,27 +1867,26 @@
           return `<td class="py-2 px-3 ${primaryStyle}">${escapeHtml(val)}</td>`;
         }).join("");
 
-        tr.innerHTML = `${cellsHtml}<td class="py-2 px-3 font-sans text-xs text-sky-300">${escapeHtml(row._statut)}</td>`;
+        tr.innerHTML = `<td class="py-2 px-3 font-sans text-xs ${statusCls}">${escapeHtml(row._statut)}</td>${cellsHtml}`;
         tbody.appendChild(tr);
       });
 
-      const firstRowClean = {};
-      DATA_DICTIONARY_COLUMNS.forEach(col => {
-        firstRowClean[col.key] = rows[0][col.key];
-      });
-
-      document.getElementById("out-json").textContent = JSON.stringify({
-        file_name: fileName,
-        total_rows: rows.length,
-        preview_first_row: firstRowClean
-      }, null, 2);
-
-      showToast(`${rows.length} planète(s) chargée(s).`);
+      if (updateJsonPreview) {
+        const firstRowClean = {};
+        DATA_DICTIONARY_COLUMNS.forEach(col => {
+          firstRowClean[col.key] = rows[0][col.key];
+        });
+        document.getElementById("out-json").textContent = JSON.stringify({
+          file_name: fileName,
+          total_rows: rows.length,
+          preview_first_row: firstRowClean
+        }, null, 2);
+      }
     }
 
     function exportFormattedCSV() {
       if (!currentFormattedRows.length) return;
-      const headers = DATA_DICTIONARY_COLUMNS.map(col => col.key);
+      const headers = [...DATA_DICTIONARY_COLUMNS.map(col => col.key), "prediction_api", "probabilite_api"];
       const lines = [headers.join(",")];
 
       currentFormattedRows.forEach(r => {
@@ -1435,6 +1897,8 @@
           if (col.type === "binary" || col.type === "int_cat") return String(val);
           return `"${String(val).replace(/"/g, '""')}"`;
         });
+        values.push(r._prediction_label ? `"${String(r._prediction_label).replace(/"/g, '""')}"` : "");
+        values.push(r._probability !== null && r._probability !== undefined ? String(r._probability) : "");
         lines.push(values.join(","));
       });
 
@@ -1442,15 +1906,196 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "planetes_dictionnaire_eve.csv";
+      a.download = "planetes_eve_predictions.csv";
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     }
 
+    // =========================================================================
+    // 7. HISTORIQUE POSTGRESQL (GET /inferences)
+    // =========================================================================
+    async function loadInferences(offset = 0) {
+      const baseUrl = getApiBaseUrl();
+      const errBox = document.getElementById("history-error");
+      const metaEl = document.getElementById("history-meta");
+      const tbody = document.getElementById("history-body");
+      const prevBtn = document.getElementById("btn-history-prev");
+      const nextBtn = document.getElementById("btn-history-next");
+
+      errBox.classList.add("hidden");
+      historyOffset = Math.max(0, offset);
+
+      try {
+        const resp = await fetch(`${baseUrl}/inferences?limit=${HISTORY_LIMIT}&offset=${historyOffset}`);
+        if (!resp.ok) {
+          const errData = await parseErrorResponse(resp);
+          errBox.textContent = `[${resp.status} ${errData.error_code}] ${errData.message}`;
+          errBox.classList.remove("hidden");
+          metaEl.textContent = "PostgreSQL indisponible ou non configuré.";
+          tbody.innerHTML = "";
+          prevBtn.disabled = true;
+          nextBtn.disabled = true;
+          return;
+        }
+
+        const data = await resp.json();
+        const total = data.total || 0;
+        const items = data.items || [];
+        const start = total === 0 ? 0 : historyOffset + 1;
+        const end = historyOffset + items.length;
+        metaEl.textContent = `${total} inférence(s) enregistrée(s) en base • affichage ${start}–${end}`;
+
+        prevBtn.disabled = historyOffset <= 0;
+        nextBtn.disabled = historyOffset + HISTORY_LIMIT >= total;
+
+        if (!items.length) {
+          tbody.innerHTML = `<tr><td colspan="8" class="py-6 px-4 text-center text-slate-400 font-sans">Aucune inférence enregistrée pour le moment.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = items.map(rec => {
+          const input = rec.input_data || {};
+          const planet = input.planete_nom || "—";
+          const predTxt = rec.prediction === 1
+            ? "Potentiellement habitable (1)"
+            : (rec.prediction === 0 ? "Non habitable (0)" : "—");
+          const predCls = rec.prediction === 1 ? "text-emerald-300 font-semibold" : "text-slate-200";
+          const statusCls = rec.status === "success" ? "text-emerald-300" : "text-rose-300";
+          const latencyTxt = rec.latency_ms !== null && rec.latency_ms !== undefined ? `${Number(rec.latency_ms).toFixed(2)} ms` : "—";
+          const modelTxt = `@${rec.model_alias || "champion"} v${rec.model_version}`;
+          return `<tr class="hover:bg-slate-900/80 transition">
+            <td class="py-2 px-3 text-slate-300">${escapeHtml(formatTimestamp(rec.created_at))}</td>
+            <td class="py-2 px-3 font-sans font-medium text-white">${escapeHtml(planet)}</td>
+            <td class="py-2 px-3 font-sans ${predCls}">${escapeHtml(predTxt)}</td>
+            <td class="py-2 px-3 text-right">${escapeHtml(formatPercent(rec.probability))}</td>
+            <td class="py-2 px-3 text-sky-300">${escapeHtml(modelTxt)}</td>
+            <td class="py-2 px-3 ${statusCls}">${escapeHtml(rec.status)}</td>
+            <td class="py-2 px-3 text-right text-slate-300">${escapeHtml(latencyTxt)}</td>
+            <td class="py-2 px-3 text-slate-400">${escapeHtml(rec.id)}</td>
+          </tr>`;
+        }).join("");
+      } catch (err) {
+        errBox.textContent = `Impossible de contacter ${baseUrl}/inferences.`;
+        errBox.classList.remove("hidden");
+        metaEl.textContent = "API hors ligne.";
+      }
+    }
+
+    function changeHistoryPage(direction) {
+      loadInferences(Math.max(0, historyOffset + direction * HISTORY_LIMIT));
+    }
+
+    // =========================================================================
+    // 8. ENTRAÎNEMENT MLFLOW (POST /train)
+    // =========================================================================
+    async function handleTrainSubmit(event) {
+      event.preventDefault();
+      clearOutputError();
+
+      const baseUrl = getApiBaseUrl();
+      const btn = document.getElementById("btn-submit-train");
+      const datasetPath = document.getElementById("train-dataset").value.trim() || "data.csv";
+      const modelId = document.getElementById("train-model-id").value;
+      const metricThreshold = parseFloat(document.getElementById("train-threshold").value);
+      const apiKey = document.getElementById("train-api-key").value.trim();
+
+      const payload = {
+        dataset_path: datasetPath,
+        model_id: modelId,
+        metric_threshold: Number.isFinite(metricThreshold) ? metricThreshold : 0.85
+      };
+
+      const headers = { "Content-Type": "application/json" };
+      if (apiKey) headers["X-API-Key"] = apiKey;
+
+      btn.disabled = true;
+      btn.textContent = "Entraînement en cours...";
+
+      try {
+        const resp = await fetch(`${baseUrl}/train`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(payload)
+        });
+
+        if (!resp.ok) {
+          const errData = await parseErrorResponse(resp);
+          document.getElementById("out-statut").textContent = `Erreur ${resp.status} (${errData.error_code})`;
+          document.getElementById("out-statut").className = "mt-1 block text-sm sm:text-base font-bold text-rose-300";
+          document.getElementById("out-score").textContent = "—";
+          document.getElementById("out-target").textContent = `${modelId} (${datasetPath})`;
+          document.getElementById("response-source-tag").textContent = `POST /train • ${resp.status}`;
+          showOutputError(resp.status, errData);
+          document.getElementById("out-json-title").textContent = "Réponse d'erreur (POST /train) :";
+          document.getElementById("out-json").textContent = JSON.stringify(errData, null, 2);
+          showToast(errData.message || "Erreur lors de l'entraînement.");
+          return;
+        }
+
+        const d = await resp.json();
+        renderTrainResult(d);
+
+        document.getElementById("out-statut").textContent = d.promoted ? "Modèle promu (@champion)" : "Modèle refusé (sous le seuil)";
+        document.getElementById("out-statut").className = d.promoted
+          ? "mt-1 block text-sm sm:text-base font-bold text-emerald-300"
+          : "mt-1 block text-sm sm:text-base font-bold text-amber-300";
+        document.getElementById("out-score").textContent = `${d.metric_name.toUpperCase()} = ${Number(d.metric_value).toFixed(4)} (seuil ${Number(d.threshold).toFixed(4)})`;
+        document.getElementById("out-target").textContent = `${d.model_id} (${d.feature_set})`;
+        document.getElementById("response-source-tag").textContent = "POST /train • 200 OK";
+        renderTraceability(
+          `Actif : ${d.model_name}@${d.model_alias} v${d.active_model_version || "aucune"}`,
+          `Run MLflow : ${d.run_id}`,
+          `${d.duration_s} s`
+        );
+        document.getElementById("out-json-title").textContent = "Réponse JSON (POST /train) :";
+        document.getElementById("out-json").textContent = JSON.stringify(d, null, 2);
+        showToast(d.message);
+      } catch (err) {
+        showToast(`Impossible de contacter ${baseUrl}/train.`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Lancer POST /train";
+        checkApiHealth();
+      }
+    }
+
+    function renderTrainResult(d) {
+      const card = document.getElementById("train-result-card");
+      const badge = document.getElementById("train-status-badge");
+      badge.textContent = d.promoted ? "PROMU" : "REFUSÉ";
+      badge.className = d.promoted
+        ? "rounded-full bg-emerald-500/20 border border-emerald-400/40 px-3 py-1 text-xs font-bold uppercase text-emerald-300"
+        : "rounded-full bg-amber-500/20 border border-amber-400/40 px-3 py-1 text-xs font-bold uppercase text-amber-300";
+
+      document.getElementById("train-message").textContent = d.message;
+      document.getElementById("train-duration").textContent = `${d.duration_s} s`;
+      document.getElementById("train-metric-summary").textContent =
+        `${d.metric_name}=${Number(d.metric_value).toFixed(4)} / ${Number(d.threshold).toFixed(4)}`;
+      document.getElementById("train-reg-version").textContent = d.registered_version ? `v${d.registered_version}` : "aucune (non enregistré)";
+      document.getElementById("train-active-version").textContent = d.active_model_version ? `v${d.active_model_version}` : "aucune";
+      document.getElementById("train-run-id").textContent = d.run_id;
+
+      const grid = document.getElementById("train-metrics-grid");
+      const metrics = d.metrics || {};
+      grid.innerHTML = Object.entries(metrics).map(([k, v]) => `
+        <div class="rounded-lg bg-slate-950/90 p-2.5 border border-slate-800">
+          <span class="block text-[10px] text-slate-400 uppercase">${escapeHtml(k)}</span>
+          <span class="mt-0.5 block font-mono font-semibold text-slate-100">${Number(v).toFixed(4)}</span>
+        </div>
+      `).join("");
+
+      card.classList.remove("hidden");
+    }
+
     window.addEventListener("DOMContentLoaded", () => {
+      const urlInput = document.getElementById("api-url-input");
+      if (urlInput) {
+        urlInput.value = DEFAULT_API_BASE_URL;
+      }
       initScene3D();
+      checkApiHealth();
     });
   </script>
 </body>
