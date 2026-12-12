@@ -50,6 +50,18 @@ Une fois les services sains :
 - **Diagnostic santé API** : http://localhost:8000/health
 - **Interface MLflow & Model Registry** : http://127.0.0.1:5000 (sur macOS, `localhost:5000` peut tomber sur le récepteur AirPlay)
 
+### Runs du notebook 08 dans le MLflow Docker
+
+Le notebook 08 trace ses runs dans `mlflow.db` (SQLite, à la racine du dépôt), que le serveur MLflow de Docker ne lit pas. Au démarrage, le service `mlflow-import` recopie ces runs (tags, paramètres, métriques, artefacts) dans l'expérience **`EVE`** du serveur, puis s'arrête. L'import est idempotent : un run déjà copié (tag `eve_imported_from_run_id`) n'est pas dupliqué. Sans `mlflow.db`, le service ne fait rien.
+
+Après avoir relancé le notebook, pour importer les nouveaux runs sans redémarrer la stack :
+
+```bash
+docker compose run --rm mlflow-import
+# ou depuis la machine hôte :
+uv run python -m training.import_notebook_runs --dest http://127.0.0.1:5000
+```
+
 ### Remise à zéro complète
 
 > **Attention** : cette commande supprime les volumes nommés (`postgres_data` et `mlflow_artifacts`), effaçant l'historique des inférences et les modèles MLflow enregistrés.

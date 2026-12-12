@@ -50,6 +50,20 @@ services:
       retries: 12
       start_period: 15s
 
+  # Recopie (une fois, de façon idempotente) les runs du notebook 08 — mlflow.db SQLite
+  # local — dans le serveur MLflow ci-dessus. Sans mlflow.db, le service ne fait rien.
+  mlflow-import:
+    build: .
+    image: eve-app:local
+    restart: "no"
+    depends_on:
+      mlflow:
+        condition: service_healthy
+    working_dir: /import
+    command: ["python", "-m", "training.import_notebook_runs", "--source", "sqlite:///mlflow.db", "--dest", "http://mlflow:5000"]
+    volumes:
+      - ./:/import:ro
+
   api:
     build: .
     image: eve-app:local
