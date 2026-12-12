@@ -7,14 +7,89 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-eve}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Ajoute POSTGRES_PASSWORD dans .env}
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U eve -d eve_db"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-eve} -d ${POSTGRES_DB:-eve_db}"]
       interval: 5s
       timeout: 5s
       retries: 10
 
+  mlflow:
+    build: .
+    image: eve-app:local
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-eve}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Ajoute POSTGRES_PASSWORD dans .env}
+      MLFLOW_DB: ${MLFLOW_DB:-mlflow_db}
+    command:
+      - /bin/sh
+      - -c
+      - |
+        python -c "import os, psycopg; conn = psycopg.connect(host='postgres', port=5432, user=os.environ['POSTGRES_USER'], password=os.environ['POSTGRES_PASSWORD'], dbname='postgres', autocommit=True); db = os.environ['MLFLOW_DB']; exists = conn.execute('SELECT 1 FROM pg_database WHERE datname = %s', (db,)).fetchone(); conn.execute(f'CREATE DATABASE \"{db}\"') if not exists else None; conn.close()"
+        exec mlflow server \
+          --host 0.0.0.0 \
+          --port 5000 \
+          --backend-store-uri "postgresql+psycopg://$${POSTGRES_USER}:$${POSTGRES_PASSWORD}@postgres:5432/$${MLFLOW_DB}" \
+          --serve-artifacts \
+          --artifacts-destination /mlflow/artifacts \
+          --allowed-hosts "mlflow,mlflow:*,localhost,localhost:*,127.0.0.1,127.0.0.1:*"
+    ports:
+      - "127.0.0.1:${MLFLOW_PORT:-5000}:5000"
+    volumes:
+      - mlflow_artifacts:/mlflow/artifacts
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  api:
+    build: .
+    image: eve-app:local
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mlflow:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      API_HOST: 0.0.0.0
+      API_PORT: 8000
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8000,http://127.0.0.1:8000,http://localhost:3000,http://127.0.0.1:3000}
+      UI_DIR: /app/src/ui
+      DATABASE_URL: postgresql://${POSTGRES_USER:-eve}:${POSTGRES_PASSWORD:?Ajoute POSTGRES_PASSWORD dans .env}@postgres:5432/${POSTGRES_DB:-eve_db}
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MLFLOW_EXPERIMENT_NAME: ${MLFLOW_EXPERIMENT_NAME:-eve-habitabilite}
+      MLFLOW_MODEL_NAME: ${MLFLOW_MODEL_NAME:-eve-habitable-classifier}
+      MLFLOW_MODEL_ALIAS: ${MLFLOW_MODEL_ALIAS:-champion}
+      TRAINING_DATA_DIR: /app/ressources/raw
+      TRAINING_DEFAULT_DATASET: ${TRAINING_DEFAULT_DATASET:-data.csv}
+      TRAINING_DEFAULT_MODEL_ID: ${TRAINING_DEFAULT_MODEL_ID:-rf}
+      TRAINING_METRIC_NAME: ${TRAINING_METRIC_NAME:-ap}
+      TRAINING_METRIC_THRESHOLD: ${TRAINING_METRIC_THRESHOLD:-0.85}
+      TRAIN_API_KEY: ${TRAIN_API_KEY:-}
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    volumes:
+      - ./ressources/raw:/app/ressources/raw:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; r = urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3); assert r.status == 200"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
 volumes:
   postgres_data:
+  mlflow_artifacts:
