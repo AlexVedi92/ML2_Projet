@@ -119,21 +119,14 @@ Toutes les variables sont documentées dans [.env.example](../../.env.example). 
 
 ---
 
-## 5. Brancher PostgreSQL (`src/db/`) et l'entraînement (`src/training/`)
+## 5. Intégration PostgreSQL (`src/db/`) et entraînement (`src/training/`)
 
 L'API utilise deux contrats définis dans [src/api/ports.py](ports.py) :
 
-- `InferenceRepository` (`init_schema`, `health_status`, `save_inference`, `list_inferences`)
-- `TrainingPipelineRunner` (`run(dataset_path, model_id, metric_name, metric_threshold)`)
+- `InferenceRepository` (`init_schema`, `health_status`, `save_inference`, `list_inferences`) implémenté par `PostgresInferenceRepository` (`src/db/repository.py`).
+- `TrainingPipelineRunner` (`run(dataset_path, model_id, metric_name, metric_threshold)`) implémenté par `MLflowTrainingRunner` (`src/training/runner.py`).
 
-Une fois `src/db/` et `src/training/` implémentés, il suffit de les injecter dans [src/api/main.py](main.py) :
-
-```python
-app = create_app(
-    repository=PostgresInferenceRepository(settings.database_url),
-    training_runner=MLflowTrainingRunner(settings),
-)
-```
+Dans [src/api/main.py](main.py), `create_app()` branche automatiquement `PostgresInferenceRepository` lorsque `DATABASE_URL` est défini et `MLflowTrainingRunner` lorsque `MLFLOW_TRACKING_URI` est défini, et sert l'interface web [src/ui/interface.html](../ui/interface.html) sur `GET /`.
 
 ---
 

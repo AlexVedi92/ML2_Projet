@@ -1,45 +1,151 @@
-# ML2_Projet
+# ML2_Projet — EVE (*Exoplanet Vitality Evaluator*)
 
-## Contributeurs : 
+Application MLOps complète d'évaluation de l'habitabilité des exoplanètes, reliant l'exploration en notebooks, une pipeline d'entraînement reproductible, **MLflow Tracking & Model Registry**, une **API FastAPI**, une **interface web** et une base **PostgreSQL**.
+
+## Contributeurs
+
 - Alexandre Avedissian
 - Candice Giami
 - Carlos Okinda
 - Joe Haifa
 - Nathan Thibaudeau
 
-## Comment contribuer
-En étant à la racine du projet, il faut réaliser plusieurs étapes :
-1. Utiliser la dernière version du repo : `git pull`
-2. Installer l'environnement : ```uv sync```
-3. Utiliser l'environnement : `.venv\Scripts\activate`
-4. Créer la branche : `git checkout -b <branch>`
+---
 
-## Règles d'appellation des branches
-Le format sera type/partie/détail
-### Type
-- feat : ajout d'une feature
-- fix : debugging
-- chore : tâche hors code 
-- test : testing de fonctions
-### Partie
-Concerne la partie du projet concernée : analyse univariée, interface, docker...
-### Détail
-Description rapide du travail, par exemple : liaison-interface-api
+## Architecture du système
 
-## Comparer les modèles EVE
+```mermaid
+flowchart LR
+    UI["Interface Web (src/ui/interface.html)\nservie sur GET /"] -->|POST /predict, /predict/file, /train\nGET /health, /model/info, /inferences| API["API FastAPI (src/api)"]
+    API -->|Étape 1-2-3 : cleaning → training → validation| Train["Pipeline ML (src/training + src/ml2_projet)"]
+    Train -->|Log params, métriques, modèle & alias @champion| MLflow["MLflow Server (:5000)\nTracking + Model Registry"]
+    API -->|Charge models:/eve-habitable-classifier@champion| MLflow
+    API -->|INSERT / SELECT inferences| PG["PostgreSQL 17 (:5432)\neve_db + mlflow_db"]
+    MLflow -->|Backend store SQLAlchemy| PG
+```
 
-Depuis la racine du dépôt, placer le catalogue dans `ressources/raw/data.csv`. Les notebooks 03 et 04 produisent les Parquet et la configuration de modélisation. Avec ces fichiers déjà présents, exécuter directement la dernière commande.
+---
 
-```powershell
+## 1. Lancement complet avec Docker Compose (recommandé)
+
+### Prérequis
+
+- Docker Desktop / Docker Engine avec `docker compose`
+- Le catalogue brut placé localement dans `ressources/raw/data.csv` (ignoré par Git)
+
+### Démarrage
+
+```bash
+# 1. Créer le fichier .env (modifier POSTGRES_PASSWORD si souhaité)
+cp .env.example .env
+
+# 2. Construire et démarrer PostgreSQL, MLflow et l'API (+ interface web)
+docker compose up --build
+```
+
+Une fois les services sains :
+
+- **Interface web EVE** : http://localhost:8000
+- **Documentation API Swagger** : http://localhost:8000/docs
+- **Diagnostic santé API** : http://localhost:8000/health
+- **Interface MLflow & Model Registry** : http://127.0.0.1:5000 (sur macOS, `localhost:5000` peut tomber sur le récepteur AirPlay)
+
+### Remise à zéro complète
+
+> **Attention** : cette commande supprime les volumes nommés (`postgres_data` et `mlflow_artifacts`), effaçant l'historique des inférences et les modèles MLflow enregistrés.
+
+```bash
+docker compose down -v
+```
+
+---
+
+## 2. Lancement en développement local (hors Docker) avec `uv`
+
+### Prérequis
+
+- Python `>= 3.14`
+- [`uv`](https://docs.astral.sh/uv/)
+
+### Installation
+
+```bash
 uv sync --locked
+cp .env.example .env
+```
+
+### Option A — Infra Docker (`postgres` + `mlflow`) et API lancée en local
+
+```bash
+docker compose up -d postgres mlflow
+uv run uvicorn api.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+### Option B — Charger directement le `mlflow.db` issu du notebook 08 (sans serveur MLflow)
+
+Dans `.env` :
+
+```env
+MLFLOW_TRACKING_URI=sqlite:///mlflow.db
+MLFLOW_EXPERIMENT_NAME=EVE
+DATABASE_URL=
+```
+
+Puis démarrer l'API :
+
+```bash
+uv run uvicorn api.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+---
+
+## 3. Scénario de démonstration complet
+
+Depuis l'interface http://localhost:8000 (ou via `curl`) :
+
+1. **Vérifier la santé initiale** : `GET /health` retourne `degraded` tant qu'aucun modèle `@champion` n'est promu (`postgres` et `mlflow` sont `ok`).
+2. **Entraîner et promouvoir le modèle gagnant (`rf`)** via l'onglet **Entraînement (MLflow)** ou :
+   ```bash
+   curl -X POST http://localhost:8000/train \
+     -H "Content-Type: application/json" \
+     -d '{"dataset_path": "data.csv", "model_id": "rf", "metric_threshold": 0.85}'
+   ```
+   La pipeline exécute `cleaning` → `training` → `validation`, enregistre le run dans MLflow, crée la version `1` dans `eve-habitable-classifier`, place l'alias `@champion` et recharge le modèle dans l'API. `GET /health` passe à `healthy`.
+3. **Vérifier le refus d'un modèle sous le seuil (`dummy`)** :
+   ```bash
+   curl -X POST http://localhost:8000/train \
+     -H "Content-Type: application/json" \
+     -d '{"dataset_path": "data.csv", "model_id": "dummy", "metric_threshold": 0.85}'
+   ```
+   Le run est logué dans MLflow avec `status = "rejected"`, `promoted = false`, et le modèle actif `@champion` reste en version `1`.
+4. **Exécuter une prédiction unitaire (`POST /predict`)** depuis le formulaire (ex. preset *Proxima Cen b*) ou :
+   ```bash
+   curl -X POST http://localhost:8000/predict \
+     -H "Content-Type: application/json" \
+     -d '{"planete_nom":"Proxima Cen b","etoile_nom":"Proxima Cen","planete_rayon_terre":1.03,"planete_masse_terre":1.07,"planete_flux_recu_terre":0.68,"etoile_temperature_k":2900.0}'
+   ```
+5. **Contrôler la persistance PostgreSQL** : ouvrir l'onglet **Historique (PostgreSQL)** dans l'interface ou appeler :
+   ```bash
+   curl "http://localhost:8000/inferences?limit=10&offset=0"
+   ```
+
+---
+
+## 4. Tests automatisés
+
+```bash
+uv run --locked python -m unittest discover -s tests -v
+```
+
+---
+
+## 5. Notebooks d'exploration et modélisation
+
+Depuis la racine du dépôt, avec le catalogue dans `ressources/raw/data.csv` :
+
+```bash
 uv run --locked jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=1200 notebooks/preprocessing/03_nettoyage_donnees.ipynb notebooks/preprocessing/04_preparation_modelisation.ipynb
 uv run --locked jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=1200 "notebooks/modelisation/0*.ipynb"
 ```
 
-Les notebooks 05, 06 et 07 comparent les modèles linéaires, les arbres et les réseaux tabulaires sur les plis par étoile du notebook 04. Le [notebook 08](notebooks/modelisation/08_comparaison_selection_export.ipynb) classe les essais par Average Precision moyenne, choisit le seuil sur les prédictions hors pli et évalue le gagnant sur le test.
-
-Dans chaque notebook de famille, les sections 2 à 5 présentent les métriques, une matrice de confusion et une courbe précision–rappel par variante, puis l’AP par pli et une interprétation des écarts. Les figures sont aussi enregistrées dans `figures/<famille>/` sous le dossier de l’expérience. Réexécuter un notebook de famille relit ses prédictions hors pli vérifiées ou les calcule si elles sont absentes.
-
-Les résultats de chaque expérience sont disponibles dans `artifacts/modelisation/<empreinte>/`. Le dossier `cv/` contient les scores individuels et les métriques par pli. `classement.csv` réunit les variantes. Le notebook 08 indique le dossier final contenant `pipeline.joblib` et `metadonnees.json`. La méthode `predict` du pipeline applique directement le seuil retenu aux colonnes décrites dans le JSON.
-
-Les contrôles du découpage, du choix du seuil et de la réutilisation de l’évaluation finale s’exécutent avec `uv run --locked python -m unittest discover -s tests -v`.
+Pour plus de détails sur le contrat complet de l'API, voir [ressources/definition_api.md](ressources/definition_api.md) et [src/api/README.md](src/api/README.md).
