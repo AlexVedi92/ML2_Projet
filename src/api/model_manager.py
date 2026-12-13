@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
+import tempfile
 import threading
 import urllib.error
 import urllib.request
@@ -11,6 +13,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
+from urllib.parse import unquote, urlparse
 
 import joblib
 import numpy as np
@@ -21,6 +24,11 @@ from .exceptions import APIError
 from .schemas import FEATURES_APP, FEATURES_ETENDU, TARGET_AND_RESERVED_COLUMNS, utc_now
 
 logger = logging.getLogger("eve.api.model_manager")
+
+# Alias affiché quand le modèle servi vient d'un run final du notebook 08 (hors Registry) :
+# il n'est pas passé par la validation de POST /train, il ne doit pas se dire @champion.
+NOTEBOOK_FINAL_ALIAS = "notebook-final"
+_REGISTRY_MISSING_ERROR_CODES = frozenset({"RESOURCE_DOES_NOT_EXIST", "INVALID_PARAMETER_VALUE"})
 
 
 @dataclass(frozen=True)
@@ -88,6 +96,25 @@ def _compute_positive_scores(pipeline: Any, X: pd.DataFrame) -> np.ndarray:
     return scores
 
 
+def _sqlite_db_path(uri: str) -> Path | None:
+    """Extrait le chemin fichier d'une URI sqlite:/// (None si :memory: ou autre schéma)."""
+    if not uri.startswith("sqlite:///"):
+        return None
+    raw = unquote(uri[len("sqlite:///") :].split("?", 1)[0])
+    if not raw or raw == ":memory:":
+        return None
+    return Path(raw)
+
+
+def _file_uri_path(uri: str) -> Path | None:
+    """Extrait le chemin d'une URI file://."""
+    if not uri.startswith("file://"):
+        return None
+    parsed = urlparse(uri)
+    raw = unquote(parsed.path)
+    return Path(raw) if raw else None
+
+
 class ModelManager:
     """Charge, expose et recharge atomiquement le modèle actif pour l'inférence."""
 
@@ -139,9 +166,10 @@ class ModelManager:
         return self.load_active_model()
 
     def _load_from_mlflow(self) -> LoadedModel | None:
-        """Charge models:/<MLFLOW_MODEL_NAME>@<MLFLOW_MODEL_ALIAS> depuis MLflow."""
+        """Charge models:/<MLFLOW_MODEL_NAME>@<MLFLOW_MODEL_ALIAS> ou le dernier run final."""
         try:
             import mlflow  # type: ignore[import-not-found]
+            from mlflow.exceptions import MlflowException  # type: ignore[import-not-found]
             from mlflow.tracking import MlflowClient  # type: ignore[import-not-found]
         except ImportError:
             logger.warning(
@@ -149,14 +177,41 @@ class ModelManager:
             )
             return None
 
+        tracking_uri = self._settings.mlflow_tracking_uri
+        if not tracking_uri:
+            return None
+
+        sqlite_path = _sqlite_db_path(tracking_uri)
+        if sqlite_path is not None and not sqlite_path.is_file():
+            logger.warning("Base SQLite MLflow introuvable : %s", sqlite_path)
+            return None
+
         name = self._settings.mlflow_model_name
         alias = self._settings.mlflow_model_alias
         model_uri = f"models:/{name}@{alias}"
 
         try:
-            mlflow.set_tracking_uri(self._settings.mlflow_tracking_uri)
-            client = MlflowClient(tracking_uri=self._settings.mlflow_tracking_uri)
+            mlflow.set_tracking_uri(tracking_uri)
+            client = MlflowClient(tracking_uri=tracking_uri)
+        except Exception as exc:
+            logger.warning("Connexion au serveur MLflow impossible (%s) : %s", tracking_uri, exc)
+            return None
+
+        try:
             mv = client.get_model_version_by_alias(name=name, alias=alias)
+        except MlflowException as exc:
+            # Repli vers les runs du notebook 08 uniquement si le modèle ou l'alias
+            # n'existe pas encore dans le Registry (et non sur une erreur quelconque).
+            if exc.error_code in _REGISTRY_MISSING_ERROR_CODES:
+                logger.info("Pas de modèle '%s' dans le Registry : %s", model_uri, exc)
+                return self._load_latest_final_run(client)
+            logger.warning("Lecture du Registry MLflow impossible pour '%s' : %s", model_uri, exc)
+            return None
+        except Exception as exc:
+            logger.warning("Lecture du Registry MLflow impossible pour '%s' : %s", model_uri, exc)
+            return None
+
+        try:
             pipeline = mlflow.sklearn.load_model(model_uri)
 
             meta: dict[str, Any] = {}
@@ -196,6 +251,83 @@ class ModelManager:
             return loaded
         except Exception as exc:
             logger.warning("Impossible de charger le modèle MLflow '%s' : %s", model_uri, exc)
+            return None
+
+    def _load_latest_final_run(self, client: Any) -> LoadedModel | None:
+        """Fallback compatible notebook 08 : charge le dernier run tagué eve_kind='final'."""
+        try:
+            experiment = client.get_experiment_by_name(self._settings.mlflow_experiment_name)
+            if experiment is None:
+                return None
+
+            runs = client.search_runs(
+                experiment_ids=[experiment.experiment_id],
+                filter_string="tags.eve_kind = 'final' AND attributes.status = 'FINISHED'",
+                order_by=["attributes.start_time DESC"],
+                max_results=5,
+            )
+        except Exception as exc:
+            logger.warning("Recherche des runs finaux MLflow impossible : %s", exc)
+            return None
+
+        # Du plus récent au plus ancien : un run invalide n'empêche pas d'en servir un plus ancien.
+        for run in runs:
+            loaded = self._load_final_run(client, run)
+            if loaded is not None:
+                return loaded
+        return None
+
+    def _load_final_run(self, client: Any, run: Any) -> LoadedModel | None:
+        """Charge et vérifie (SHA-256) le pipeline livré par un run final du notebook 08."""
+        run_id = run.info.run_id
+        try:
+            with tempfile.TemporaryDirectory() as tmpdir:
+                meta_local = Path(
+                    client.download_artifacts(run_id, "livraison/metadonnees.json", tmpdir)
+                )
+                pipeline_local = Path(
+                    client.download_artifacts(run_id, "livraison/pipeline.joblib", tmpdir)
+                )
+
+                meta = json.loads(meta_local.read_text(encoding="utf-8"))
+                expected_sha = meta.get("sha256_pipeline")
+                actual_sha = hashlib.sha256(pipeline_local.read_bytes()).hexdigest()
+                if expected_sha and actual_sha != expected_sha:
+                    logger.warning(
+                        "Empreinte SHA-256 invalide pour le run final '%s' (%s != %s).",
+                        run_id,
+                        actual_sha,
+                        expected_sha,
+                    )
+                    return None
+
+                pipeline = joblib.load(pipeline_local)
+
+            expected_columns = _extract_expected_columns(pipeline, meta)
+            threshold = _extract_decision_threshold(
+                pipeline, fallback=float(meta.get("seuil", 0.5))
+            )
+            variant_id = str(meta.get("id") or run.data.tags.get("eve_variant_id") or "final")
+            loaded = LoadedModel(
+                pipeline=pipeline,
+                name=self._settings.mlflow_model_name,
+                alias=NOTEBOOK_FINAL_ALIAS,
+                version=f"{variant_id}@run-{run_id[:8]}",
+                source=f"runs:/{run_id}/livraison/pipeline.joblib",
+                expected_columns=expected_columns,
+                feature_set=_infer_feature_set(expected_columns, meta),
+                decision_threshold=threshold,
+                loaded_at=utc_now(),
+            )
+            logger.info(
+                "Modèle chargé depuis le run MLflow final '%s' (version=%s, seuil=%.4f)",
+                run_id,
+                loaded.version,
+                loaded.decision_threshold,
+            )
+            return loaded
+        except Exception as exc:
+            logger.warning("Impossible de charger le run final MLflow '%s' : %s", run_id, exc)
             return None
 
     def _load_from_local_path(self, path: Path) -> LoadedModel | None:
@@ -245,19 +377,25 @@ class ModelManager:
             return None
 
     def mlflow_health_status(self) -> Literal["ok", "unavailable", "not_configured"]:
-        """Vérifie la joignabilité du serveur MLflow Tracking si configuré."""
+        """Vérifie la joignabilité du serveur MLflow Tracking ou du backend SQLite si configuré."""
         uri = self._settings.mlflow_tracking_uri
         if not uri:
             return "not_configured"
-        if not uri.startswith(("http://", "https://")):
-            return "ok"
-        health_url = f"{uri.rstrip('/')}/health"
-        try:
-            req = urllib.request.Request(health_url, method="GET")
-            with urllib.request.urlopen(req, timeout=2.0) as response:
-                return "ok" if 200 <= response.status < 400 else "unavailable"
-        except (urllib.error.URLError, TimeoutError, OSError):
-            return "unavailable"
+        if uri.startswith(("http://", "https://")):
+            health_url = f"{uri.rstrip('/')}/health"
+            try:
+                req = urllib.request.Request(health_url, method="GET")
+                with urllib.request.urlopen(req, timeout=2.0) as response:
+                    return "ok" if 200 <= response.status < 400 else "unavailable"
+            except (urllib.error.URLError, TimeoutError, OSError):
+                return "unavailable"
+        sqlite_path = _sqlite_db_path(uri)
+        if sqlite_path is not None:
+            return "ok" if sqlite_path.is_file() else "unavailable"
+        file_path = _file_uri_path(uri)
+        if file_path is not None:
+            return "ok" if file_path.exists() else "unavailable"
+        return "ok"
 
     def require_model(self) -> LoadedModel:
         """Retourne le modèle actif ou lève une erreur 503 MODEL_NOT_READY."""

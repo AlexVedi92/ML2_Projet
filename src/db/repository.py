@@ -17,10 +17,11 @@ class PostgresInferenceRepository:
         if not database_url.strip():
             raise ValueError("DATABASE_URL ne peut pas être vide.")
         self._database_url = database_url
+        self._schema_initialized = False
 
     def init_schema(self) -> None:
         """Crée la table d'historique si elle n'existe pas."""
-        with psycopg.connect(self._database_url) as connection:
+        with psycopg.connect(self._database_url, connect_timeout=5) as connection:
             connection.execute(
                 """
                 CREATE TABLE IF NOT EXISTS inferences (
@@ -38,11 +39,12 @@ class PostgresInferenceRepository:
                 )
                 """
             )
+        self._schema_initialized = True
 
     def health_status(self) -> Literal["ok", "unavailable"]:
         """Vérifie que PostgreSQL accepte une connexion."""
         try:
-            with psycopg.connect(self._database_url) as connection:
+            with psycopg.connect(self._database_url, connect_timeout=3) as connection:
                 connection.execute("SELECT 1")
         except psycopg.Error:
             logger.exception("PostgreSQL est indisponible.")
@@ -51,7 +53,9 @@ class PostgresInferenceRepository:
 
     def save_inference(self, record: dict[str, Any]) -> None:
         """Enregistre une inférence réussie ou en erreur."""
-        with psycopg.connect(self._database_url) as connection:
+        if not self._schema_initialized:
+            self.init_schema()
+        with psycopg.connect(self._database_url, connect_timeout=5) as connection:
             connection.execute(
                 """
                 INSERT INTO inferences (
@@ -99,9 +103,12 @@ class PostgresInferenceRepository:
         offset: int = 0,
     ) -> tuple[list[dict[str, Any]], int]:
         """Retourne les inférences les plus récentes et le nombre total."""
+        if not self._schema_initialized:
+            self.init_schema()
         with psycopg.connect(
             self._database_url,
             row_factory=dict_row,
+            connect_timeout=5,
         ) as connection:
             total_row = connection.execute(
                 "SELECT COUNT(*) AS total FROM inferences"
