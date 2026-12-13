@@ -37,10 +37,22 @@ requires = ["uv_build>=0.12.13,<0.13.0"]
 build-backend = "uv_build"
 
 [tool.uv.build-backend]
-module-name = ["ml2_projet", "api", "db"]
+module-name = ["ml2_projet", "api", "db", "training"]
 
 [dependency-groups]
 dev = [
     "httpx>=0.28.0",
     "ipykernel>=7.4.0",
+]
+
+# Sous Linux (image Docker), torch vient de l'index CPU de PyTorch : les wheels PyPI
+# tirent les bibliothèques CUDA nvidia-* (plusieurs Go) inutiles pour l'API.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cpu", marker = "sys_platform == 'linux'" },
 ]

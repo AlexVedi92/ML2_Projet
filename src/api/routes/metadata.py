@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import logging
+
 from fastapi import APIRouter, Query, Request
 
+from ..exceptions import APIError
 from ..schemas import (
     ErrorResponse,
     InferenceRecord,
@@ -11,6 +14,7 @@ from ..schemas import (
     ModelInfoResponse,
 )
 
+logger = logging.getLogger("eve.api.metadata")
 router = APIRouter(tags=["Metadata"])
 
 
@@ -46,6 +50,16 @@ def list_inferences(
     offset: int = Query(default=0, ge=0),
 ) -> InferencesListResponse:
     repository = request.app.state.repository
-    rows, total = repository.list_inferences(limit=limit, offset=offset)
+    try:
+        rows, total = repository.list_inferences(limit=limit, offset=offset)
+    except APIError:
+        raise
+    except Exception as exc:
+        logger.exception("Erreur lors de la lecture de l'historique PostgreSQL : %s", exc)
+        raise APIError(
+            status_code=503,
+            error_code="DEPENDENCY_UNAVAILABLE",
+            message="La base de données PostgreSQL est temporairement indisponible.",
+        ) from exc
     items = [InferenceRecord.model_validate(row) for row in rows]
     return InferencesListResponse(total=total, limit=limit, offset=offset, items=items)
