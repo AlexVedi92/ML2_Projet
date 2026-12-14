@@ -7,10 +7,16 @@ import logging
 import time
 from pathlib import Path
 
-from fastapi import APIRouter, Body, Header, Request
+from fastapi import APIRouter, Body, Header, Query, Request
 
 from ..exceptions import APIError
-from ..schemas import ErrorResponse, TrainRequest, TrainResponse, utc_now
+from ..schemas import (
+    ErrorResponse,
+    TrainingHistoryResponse,
+    TrainRequest,
+    TrainResponse,
+    utc_now,
+)
 
 logger = logging.getLogger("eve.api.train")
 router = APIRouter(tags=["Training"])
@@ -197,3 +203,58 @@ def trigger_training(
         return response
     finally:
         training_lock.release()
+
+
+@router.get(
+    "/train/history",
+    response_model=TrainingHistoryResponse,
+    summary="Historique MLflow des entraînements de tous les modèles",
+    responses={
+        503: {"model": ErrorResponse, "description": "Serveur MLflow indisponible ou non configuré"},
+    },
+)
+def list_training_runs(
+    request: Request,
+    limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
+    model_id: str | None = Query(default=None, description="Filtrer par variante (ex. rf, hist, dummy)"),
+    family: str | None = Query(default=None, description="Filtrer par famille (ex. arbres, lineaires, neurones)"),
+    source: str | None = Query(default=None, description="Filtrer par origine (api_train, notebook_08, mlflow)"),
+    experiment_name: str | None = Query(default=None, description="Filtrer par nom d'expérience MLflow"),
+    promoted_only: bool = Query(default=False, description="Ne conserver que les runs promus"),
+) -> TrainingHistoryResponse:
+    """Retourne l'historique normalisé des runs MLflow et la synthèse comparée par modèle."""
+    training_runner = request.app.state.training_runner
+    active_model = request.app.state.model_manager.current
+
+    if not hasattr(training_runner, "list_runs"):
+        raise APIError(
+            status_code=503,
+            error_code="DEPENDENCY_UNAVAILABLE",
+            message="Le moteur d'entraînement actif ne supporte pas la lecture de l'historique MLflow.",
+        )
+
+    try:
+        payload = training_runner.list_runs(
+            limit=limit,
+            offset=offset,
+            model_id=model_id,
+            family=family,
+            source=source,
+            experiment_name=experiment_name,
+            promoted_only=promoted_only,
+            active_model_version=active_model.version if active_model else None,
+            active_model_source=active_model.source if active_model else None,
+            active_model_alias=active_model.alias if active_model else None,
+        )
+    except APIError:
+        raise
+    except Exception as exc:
+        logger.exception("Erreur lors de la lecture de l'historique MLflow : %s", exc)
+        raise APIError(
+            status_code=503,
+            error_code="DEPENDENCY_UNAVAILABLE",
+            message="Le serveur MLflow est temporairement indisponible.",
+        ) from exc
+
+    return TrainingHistoryResponse.model_validate(payload)

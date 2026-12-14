@@ -7,6 +7,7 @@ from .cleaning import (
     load_dataset,
     prepare_modeling_splits,
 )
+from .history import list_training_history
 from .runner import MLflowTrainingRunner
 from .training import TrainingResult, train_and_evaluate
 from .validation import evaluate_promotion_decision, validate_and_promote
@@ -19,6 +20,7 @@ __all__ = [
     "clean_dataset",
     "evaluate_promotion_decision",
     "load_dataset",
+    "list_training_history",
     "prepare_modeling_splits",
     "train_and_evaluate",
     "validate_and_promote",

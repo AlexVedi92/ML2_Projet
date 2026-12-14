@@ -413,8 +413,11 @@ class APITest(unittest.TestCase):
         client, _, _ = self._make_client(runner=None)
         with client:
             resp = client.post("/train", json={})
+            hist_resp = client.get("/train/history")
         self.assertEqual(resp.status_code, 503)
         self.assertEqual(resp.json()["error_code"], "DEPENDENCY_UNAVAILABLE")
+        self.assertEqual(hist_resp.status_code, 503)
+        self.assertEqual(hist_resp.json()["error_code"], "DEPENDENCY_UNAVAILABLE")
 
     # ------------------------------------------------------------------
     # Local joblib model loading & metadata routes
@@ -462,6 +465,8 @@ class APITest(unittest.TestCase):
         self.assertEqual(html_resp.status_code, 200)
         self.assertIn("Projet EVE", html_resp.text)
         self.assertIn("/predict", html_resp.text)
+        self.assertIn("/train/history", html_resp.text)
+        self.assertIn("training-history-section", html_resp.text)
         self.assertEqual(css_resp.status_code, 200)
         self.assertIn("#bg-canvas", css_resp.text)
 
