@@ -161,3 +161,14 @@ uv run --locked jupyter nbconvert --to notebook --execute --inplace --ExecutePre
 ```
 
 Pour plus de détails sur le contrat complet de l'API, voir [ressources/definition_api.md](ressources/definition_api.md) et [src/api/README.md](src/api/README.md).
+
+---
+
+## 6. Pipeline CI/CD (GitHub Actions)
+
+Le workflow [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) s'exécute automatiquement sur les `push` et Pull Requests vers `dev` et `main` (ainsi que manuellement via *Run workflow*) :
+
+1. **`checks`** : contrôle `uv lock --check`, validation de `compose.yml`, lint Ruff (`src/` et `tests/`) et vérification de l'hygiène Git (`.env`, `.venv`, `.parquet`, `mlflow.db`).
+2. **`tests`** : exécution de la suite `unittest` (`uv run --locked python -m unittest discover -s tests -v`) sous Python 3.14.
+3. **`docker-e2e`** : build de l'image Docker, démarrage de la stack complète (`postgres`, `mlflow`, `api`) et exécution du smoke test E2E [`.github/scripts/smoke_e2e.py`](.github/scripts/smoke_e2e.py) (`GET /`, `GET /health`, `POST /train` promu + rejeté, `POST /predict` valide + invalide, `GET /inferences`).
+4. **`publish-image` (CD)** : uniquement sur `push` sur `main` ou sur tag `v*`, construction et publication de l'image Docker sur GitHub Container Registry (`ghcr.io`).
