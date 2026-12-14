@@ -127,8 +127,10 @@ jobs:
       - name: Nettoyer la stack Docker Compose
         if: always()
         run: |
+          if [ -f .env ]; then
+            docker compose down -v --remove-orphans
+          fi
           rm -f ressources/raw/ci_sample.csv .env
-          docker compose down -v --remove-orphans
 
   publish-image:
     name: Publier l'image Docker sur GHCR
