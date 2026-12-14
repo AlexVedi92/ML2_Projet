@@ -178,7 +178,7 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm" />
               </div>
 
-              <div class="flex flex-col justify-between sm:col-span-2 lg:col-span-1">
+              <div class="flex flex-col justify-between min-w-0 sm:col-span-2 lg:col-span-1">
                 <label for="habitabilite_classe" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Classe HWC (référence optionnelle, ignorée par le modèle)
                 </label>
@@ -377,7 +377,7 @@
               4. Détection, provenance &amp; indicateurs de bornes
             </h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div class="flex flex-col justify-between">
+              <div class="flex flex-col justify-between min-w-0">
                 <label for="methode_detection" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Méthode de détection
                 </label>
@@ -397,7 +397,7 @@
                 </select>
               </div>
 
-              <div class="flex flex-col justify-between sm:col-span-1 lg:col-span-2">
+              <div class="flex flex-col justify-between min-w-0 sm:col-span-1 lg:col-span-2">
                 <label for="masse_origine" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Origine de la masse
                 </label>
@@ -592,8 +592,8 @@
               </span>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div class="flex flex-col justify-between">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4">
+              <div class="flex flex-col justify-between min-w-0 lg:col-span-3">
                 <label for="train-dataset" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Jeu de données (dans TRAINING_DATA_DIR)
                 </label>
@@ -601,7 +601,7 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <div class="flex flex-col justify-between">
+              <div class="flex flex-col justify-between min-w-0 lg:col-span-5">
                 <label for="train-model-id" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Variante du catalogue (model_id)
                 </label>
@@ -617,7 +617,7 @@
                 </select>
               </div>
 
-              <div class="flex flex-col justify-between">
+              <div class="flex flex-col justify-between min-w-0 lg:col-span-2">
                 <label for="train-threshold" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Seuil de promotion (AP CV)
                 </label>
@@ -625,7 +625,7 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <div class="flex flex-col justify-between">
+              <div class="flex flex-col justify-between min-w-0 lg:col-span-2">
                 <label for="train-api-key" class="block text-xs font-medium text-slate-300 mb-1.5">
                   X-API-Key (si configurée)
                 </label>

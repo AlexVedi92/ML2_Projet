@@ -65,8 +65,23 @@
     #manual-form select,
     #train-form input,
     #train-form select {
-      min-height: 2.625rem;
-      line-height: 1.35;
+      height: 2.625rem;
+      line-height: 1.25;
+      max-width: 100%;
+    }
+
+    #manual-form select,
+    #train-form select {
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='M6 8l4 4 4-4' stroke='%2394a3b8' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.75rem center;
+      background-size: 1rem 1rem;
+      padding-right: 2.25rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     /* En-têtes de tableaux triables */
