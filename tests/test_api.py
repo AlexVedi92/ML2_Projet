@@ -454,16 +454,19 @@ class APITest(unittest.TestCase):
             self.assertEqual(hist["total"], 1)
             self.assertEqual(len(hist["items"]), 1)
 
-    def test_ui_routes_serve_html_and_css(self) -> None:
+    def test_ui_routes_serve_html_css_and_logo(self) -> None:
         client, _, _ = self._make_client()
         with client:
             html_resp = client.get("/")
             css_resp = client.get("/interface.css")
+            logo_resp = client.get("/logo.svg")
         self.assertEqual(html_resp.status_code, 200)
         self.assertIn("Projet EVE", html_resp.text)
         self.assertIn("/predict", html_resp.text)
         self.assertEqual(css_resp.status_code, 200)
         self.assertIn("#bg-canvas", css_resp.text)
+        self.assertEqual(logo_resp.status_code, 200)
+        self.assertEqual(logo_resp.headers["content-type"], "image/svg+xml")
 
     def test_inferences_returns_503_when_repository_fails(self) -> None:
         repo = InMemoryRepository(status="ok")
