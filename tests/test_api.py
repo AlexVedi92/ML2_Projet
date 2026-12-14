@@ -465,6 +465,21 @@ class APITest(unittest.TestCase):
         self.assertEqual(css_resp.status_code, 200)
         self.assertIn("#bg-canvas", css_resp.text)
 
+    def test_ui_serves_wider_layout_and_sortable_tables(self) -> None:
+        client, _, _ = self._make_client()
+        with client:
+            html_resp = client.get("/")
+            css_resp = client.get("/interface.css")
+        self.assertEqual(html_resp.status_code, 200)
+        self.assertIn("max-w-[1440px]", html_resp.text)
+        self.assertIn("sortFileTable", html_resp.text)
+        self.assertIn("sortHistoryTable", html_resp.text)
+        self.assertIn("resetFileTableSort", html_resp.text)
+        self.assertIn("resetHistoryTableSort", html_resp.text)
+        self.assertEqual(css_resp.status_code, 200)
+        self.assertIn(".sort-th-btn", css_resp.text)
+        self.assertIn('input[type="password"]', css_resp.text)
+
     def test_inferences_returns_503_when_repository_fails(self) -> None:
         repo = InMemoryRepository(status="ok")
 
