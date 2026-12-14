@@ -12,6 +12,7 @@ from api.config import Settings
 from api.exceptions import APIError
 
 from .cleaning import clean_dataset, load_dataset, prepare_modeling_splits
+from .history import list_training_history
 from .training import train_and_evaluate
 from .validation import validate_and_promote
 
@@ -83,3 +84,31 @@ class MLflowTrainingRunner:
 
         bilan["duration_s"] = round(time.perf_counter() - started_at, 2)
         return bilan
+
+    def list_runs(
+        self,
+        *,
+        limit: int = 100,
+        offset: int = 0,
+        model_id: str | None = None,
+        family: str | None = None,
+        source: str | None = None,
+        experiment_name: str | None = None,
+        promoted_only: bool = False,
+        active_model_version: str | None = None,
+        active_model_source: str | None = None,
+        active_model_alias: str | None = None,
+    ) -> dict[str, Any]:
+        return list_training_history(
+            settings=self._settings,
+            limit=limit,
+            offset=offset,
+            model_id=model_id,
+            family=family,
+            source=source,
+            experiment_name=experiment_name,
+            promoted_only=promoted_only,
+            active_model_version=active_model_version,
+            active_model_source=active_model_source,
+            active_model_alias=active_model_alias,
+        )
