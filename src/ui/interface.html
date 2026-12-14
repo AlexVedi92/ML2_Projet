@@ -100,9 +100,9 @@
         </div>
       </header>
 
-      <!-- Barre de sélection des 4 onglets -->
+      <!-- Barre de sélection des 5 onglets -->
       <div class="px-5 sm:px-7 pt-5">
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 rounded-xl bg-slate-950/90 p-1.5 border border-slate-800">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 rounded-xl bg-slate-950/90 p-1.5 border border-slate-800">
           <button id="tab-manual" type="button" onclick="switchMode('manual')"
             class="rounded-lg py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all bg-sky-500 text-slate-950 shadow cursor-pointer">
             Saisie manuelle (1 planète)
@@ -113,11 +113,15 @@
           </button>
           <button id="tab-history" type="button" onclick="switchMode('history')"
             class="rounded-lg py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white cursor-pointer">
-            Historique (PostgreSQL)
+            Inférences (PostgreSQL)
           </button>
           <button id="tab-train" type="button" onclick="switchMode('train')"
             class="rounded-lg py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white cursor-pointer">
             Entraînement (MLflow)
+          </button>
+          <button id="tab-training-history" type="button" onclick="switchMode('training-history')"
+            class="col-span-2 sm:col-span-1 rounded-lg py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white cursor-pointer">
+            Historique modèles (MLflow)
           </button>
         </div>
       </div>
@@ -672,8 +676,271 @@
               </span>
               <div id="train-metrics-grid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2 text-xs"></div>
             </div>
+
+            <div class="flex justify-end pt-1">
+              <button type="button" onclick="switchMode('training-history')"
+                class="rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-3.5 py-1.5 text-xs font-medium text-sky-300 transition cursor-pointer">
+                Voir l'historique complet des modèles →
+              </button>
+            </div>
           </div>
         </form>
+
+        <!-- =============================================================== -->
+        <!-- MODE 5 : HISTORIQUE D'ENTRAÎNEMENT DE TOUS LES MODÈLES (MLFLOW) -->
+        <!-- =============================================================== -->
+        <div id="training-history-section" class="hidden space-y-4">
+
+          <!-- En-tête & actions -->
+          <div class="surface-subcard rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-sky-300">
+                Historique d'entraînement de tous les modèles (MLflow)
+              </h3>
+              <p id="th-meta" class="text-xs text-slate-400 mt-0.5">
+                Chargement de l'historique depuis GET /train/history...
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex rounded-lg bg-slate-950/90 p-0.5 border border-slate-800 text-xs">
+                <button id="btn-th-view-runs" type="button" onclick="setTrainingHistoryView('runs')"
+                  class="rounded-md px-2.5 py-1 font-semibold bg-sky-500 text-slate-950 transition cursor-pointer">
+                  Journal des runs
+                </button>
+                <button id="btn-th-view-models" type="button" onclick="setTrainingHistoryView('models')"
+                  class="rounded-md px-2.5 py-1 font-semibold text-slate-300 hover:text-white transition cursor-pointer">
+                  Comparatif par modèle
+                </button>
+              </div>
+              <button id="btn-th-export" type="button" onclick="exportTrainingHistoryCSV()" disabled
+                class="rounded-lg bg-slate-800/90 hover:bg-slate-700 disabled:opacity-40 border border-slate-700 px-3 py-1.5 text-xs text-slate-200 transition cursor-pointer">
+                Exporter CSV
+              </button>
+              <button type="button" onclick="loadTrainingHistory()"
+                class="rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold px-3 py-1.5 text-xs transition cursor-pointer">
+                Actualiser
+              </button>
+            </div>
+          </div>
+
+          <!-- Cartes KPI -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div class="surface-subcard rounded-xl p-3.5">
+              <span class="block text-[11px] text-slate-400">Entraînements suivis</span>
+              <span id="th-kpi-runs" class="mt-1 block text-lg font-bold font-mono text-white">—</span>
+              <span id="th-kpi-runs-sub" class="block text-[11px] text-slate-400 mt-0.5">—</span>
+            </div>
+            <div class="surface-subcard rounded-xl p-3.5">
+              <span class="block text-[11px] text-slate-400">Modèles distincts</span>
+              <span id="th-kpi-models" class="mt-1 block text-lg font-bold font-mono text-sky-300">—</span>
+              <span id="th-kpi-models-sub" class="block text-[11px] text-slate-400 mt-0.5">—</span>
+            </div>
+            <div class="surface-subcard rounded-xl p-3.5">
+              <span class="block text-[11px] text-slate-400">Meilleur AP CV</span>
+              <span id="th-kpi-best-ap" class="mt-1 block text-lg font-bold font-mono text-emerald-300">—</span>
+              <span id="th-kpi-best-ap-model" class="block text-[11px] text-slate-400 mt-0.5 truncate">—</span>
+            </div>
+            <div class="surface-subcard rounded-xl p-3.5">
+              <span class="block text-[11px] text-slate-400">Modèle actif servi</span>
+              <span id="th-kpi-champion" class="mt-1 block text-sm font-bold font-mono text-amber-300 truncate">—</span>
+              <span id="th-kpi-champion-sub" class="block text-[11px] text-slate-400 mt-0.5 truncate">—</span>
+            </div>
+          </div>
+
+          <!-- Barre de filtres & tri -->
+          <div class="surface-subcard rounded-xl p-4 space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 text-xs">
+              <div>
+                <label for="th-filter-model" class="block text-[11px] text-slate-400 mb-1">Modèle</label>
+                <select id="th-filter-model" onchange="loadTrainingHistory()" class="w-full rounded-lg px-2.5 py-1.5 text-xs">
+                  <option value="">Tous les modèles</option>
+                </select>
+              </div>
+              <div>
+                <label for="th-filter-family" class="block text-[11px] text-slate-400 mb-1">Famille</label>
+                <select id="th-filter-family" onchange="loadTrainingHistory()" class="w-full rounded-lg px-2.5 py-1.5 text-xs">
+                  <option value="">Toutes les familles</option>
+                </select>
+              </div>
+              <div>
+                <label for="th-filter-source" class="block text-[11px] text-slate-400 mb-1">Origine</label>
+                <select id="th-filter-source" onchange="loadTrainingHistory()" class="w-full rounded-lg px-2.5 py-1.5 text-xs">
+                  <option value="">Toutes les origines</option>
+                </select>
+              </div>
+              <div>
+                <label for="th-filter-experiment" class="block text-[11px] text-slate-400 mb-1">Expérience MLflow</label>
+                <select id="th-filter-experiment" onchange="loadTrainingHistory()" class="w-full rounded-lg px-2.5 py-1.5 text-xs">
+                  <option value="">Toutes les expériences</option>
+                </select>
+              </div>
+              <div>
+                <label for="th-sort-by" class="block text-[11px] text-slate-400 mb-1">Trier par</label>
+                <select id="th-sort-by" onchange="renderTrainingHistoryCurrentView()" class="w-full rounded-lg px-2.5 py-1.5 text-xs">
+                  <option value="date_desc" selected>Date (plus récent)</option>
+                  <option value="ap_cv_desc">AP CV (décroissant)</option>
+                  <option value="test_ap_desc">Test AP (décroissant)</option>
+                  <option value="f1_desc">F1 (décroissant)</option>
+                  <option value="duration_asc">Durée (croissante)</option>
+                </select>
+              </div>
+              <div>
+                <label for="th-search" class="block text-[11px] text-slate-400 mb-1">Recherche rapide</label>
+                <input id="th-search" type="text" placeholder="rf, run_id, data.csv..."
+                  oninput="renderTrainingHistoryCurrentView()"
+                  class="w-full rounded-lg px-2.5 py-1.5 text-xs" />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800/80 text-xs">
+              <label class="inline-flex items-center gap-2 text-slate-300 cursor-pointer select-none">
+                <input id="th-filter-promoted" type="checkbox" onchange="loadTrainingHistory()"
+                  class="rounded border-slate-600 bg-slate-900 text-sky-500 focus:ring-sky-500" />
+                <span>Afficher uniquement les modèles promus</span>
+              </label>
+              <button type="button" onclick="resetTrainingHistoryFilters()"
+                class="text-[11px] text-sky-400 hover:text-sky-300 font-medium cursor-pointer">
+                Réinitialiser les filtres
+              </button>
+            </div>
+          </div>
+
+          <div id="th-error" class="hidden rounded-xl bg-rose-950/50 border border-rose-500/40 px-4 py-3 text-xs text-rose-200"></div>
+
+          <!-- SOUS-VUE A : JOURNAL CHRONOLOGIQUE DE TOUS LES RUNS -->
+          <div id="th-runs-view" class="surface-subcard rounded-xl overflow-hidden">
+            <div class="px-4 py-2.5 border-b border-slate-800 flex items-center justify-between text-xs">
+              <span class="font-semibold uppercase tracking-wider text-slate-400">
+                Runs d'entraînement MLflow (cliquez sur une ligne pour inspecter)
+              </span>
+              <span id="th-runs-count" class="text-slate-400 font-mono">0 run</span>
+            </div>
+            <div class="overflow-x-auto max-h-[28rem]">
+              <table class="w-full text-left border-collapse text-xs whitespace-nowrap">
+                <thead class="bg-slate-900/95 text-slate-300 sticky top-0 z-10">
+                  <tr>
+                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800">Date</th>
+                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800">Modèle</th>
+                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800">Variables</th>
+                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800">Origine / Exp.</th>
+                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800">Statut</th>
+                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800 text-right">AP CV</th>
+                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800 text-right">Test AP</th>
+                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800 text-right">F1</th>
+                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800 text-right">ROC-AUC</th>
+                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800 text-right">Durée</th>
+                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="th-runs-body" class="divide-y divide-slate-800/70 text-slate-200 font-mono">
+                  <tr>
+                    <td colspan="11" class="py-6 px-4 text-center text-slate-400 font-sans">
+                      Ouvrez cet onglet ou cliquez sur Actualiser pour charger l'historique MLflow.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- SOUS-VUE B : COMPARATIF AGRÉGÉ PAR MODÈLE -->
+          <div id="th-models-view" class="hidden space-y-4">
+            <!-- Graphique en barres comparatif -->
+            <div class="surface-subcard rounded-xl p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+                <h4 class="text-xs font-semibold uppercase tracking-wider text-sky-300">
+                  Classement comparatif des modèles (meilleur AP CV)
+                </h4>
+                <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-400">
+                  <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-emerald-400"></span>Arbres</span>
+                  <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-sky-400"></span>Neurones</span>
+                  <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-amber-400"></span>Linéaires</span>
+                  <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-slate-400"></span>Autre</span>
+                </div>
+              </div>
+              <div id="th-models-chart" class="space-y-2 text-xs"></div>
+            </div>
+
+            <!-- Tableau de synthèse par modèle -->
+            <div class="surface-subcard rounded-xl overflow-hidden">
+              <div class="overflow-x-auto max-h-96">
+                <table class="w-full text-left border-collapse text-xs whitespace-nowrap">
+                  <thead class="bg-slate-900/95 text-slate-300 sticky top-0 z-10">
+                    <tr>
+                      <th class="py-2.5 px-3 font-semibold border-b border-slate-800">Modèle</th>
+                      <th class="py-2.5 px-3 font-semibold border-b border-slate-800">Famille</th>
+                      <th class="py-2.5 px-3 font-semibold border-b border-slate-800">Variables</th>
+                      <th class="py-2.5 px-3 font-semibold border-b border-slate-800 text-right">Runs</th>
+                      <th class="py-2.5 px-3 font-semibold border-b border-slate-800 text-right">Promus</th>
+                      <th class="py-2.5 px-3 font-semibold border-b border-slate-800 text-right">Meilleur AP CV</th>
+                      <th class="py-2.5 px-3 font-semibold border-b border-slate-800 text-right">Meilleur Test AP</th>
+                      <th class="py-2.5 px-3 font-semibold border-b border-slate-800 text-right">Meilleur F1</th>
+                      <th class="py-2.5 px-3 font-semibold border-b border-slate-800">Dernier run</th>
+                      <th class="py-2.5 px-3 font-semibold border-b border-slate-800 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="th-models-body" class="divide-y divide-slate-800/70 text-slate-200 font-mono"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANNEAU D'INSPECTION DÉTAILLÉE D'UN RUN -->
+          <div id="th-detail-panel" class="hidden surface-subcard rounded-xl p-4 space-y-4 border border-sky-500/30">
+            <div class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-800 pb-3">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h4 id="th-detail-title" class="text-sm font-bold text-white">—</h4>
+                  <span id="th-detail-badge"></span>
+                </div>
+                <p id="th-detail-subtitle" class="text-xs font-mono text-slate-400 mt-1">—</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="copySelectedTrainingRunJson()"
+                  class="rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-2.5 py-1 text-[11px] text-sky-300 transition cursor-pointer">
+                  Copier JSON du run
+                </button>
+                <button type="button" onclick="closeTrainingRunDetail()"
+                  class="rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-2.5 py-1 text-[11px] text-slate-300 transition cursor-pointer">
+                  Fermer ✕
+                </button>
+              </div>
+            </div>
+
+            <div id="th-detail-meta-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs"></div>
+
+            <div>
+              <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                Toutes les métriques MLflow enregistrées
+              </span>
+              <div id="th-detail-metrics" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2 text-xs"></div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div>
+                <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                  Paramètres d'entraînement
+                </span>
+                <div class="rounded-lg bg-slate-950/90 border border-slate-800 overflow-hidden max-h-56 overflow-y-auto">
+                  <table class="w-full text-left border-collapse text-xs">
+                    <tbody id="th-detail-params" class="divide-y divide-slate-800/70 font-mono"></tbody>
+                  </table>
+                </div>
+              </div>
+              <div>
+                <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                  Hyperparamètres du modèle
+                </span>
+                <div class="rounded-lg bg-slate-950/90 border border-slate-800 overflow-hidden max-h-56 overflow-y-auto">
+                  <table class="w-full text-left border-collapse text-xs">
+                    <tbody id="th-detail-hyperparams" class="divide-y divide-slate-800/70 font-mono"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
 
         <!-- =============================================================== -->
         <!-- ZONE DE SORTIE / RÉPONSE DU BACK-END PYTHON                     -->
@@ -952,6 +1219,10 @@
     let currentFormattedRows = [];
     let historyOffset = 0;
     const HISTORY_LIMIT = 25;
+
+    let trainingHistoryData = null;
+    let trainingHistoryView = "runs";
+    let selectedTrainingRun = null;
 
     const DATA_DICTIONARY_COLUMNS = [
       { key: "planete_nom",                      rawKey: "P_NAME",               label: "Nom de la planète",                type: "str" },
@@ -1409,30 +1680,35 @@
         manual: document.getElementById("manual-form"),
         file: document.getElementById("file-section"),
         history: document.getElementById("history-section"),
-        train: document.getElementById("train-form")
+        train: document.getElementById("train-form"),
+        "training-history": document.getElementById("training-history-section")
       };
       const tabs = {
         manual: document.getElementById("tab-manual"),
         file: document.getElementById("tab-file"),
         history: document.getElementById("tab-history"),
-        train: document.getElementById("tab-train")
+        train: document.getElementById("tab-train"),
+        "training-history": document.getElementById("tab-training-history")
       };
 
-      const activeCls = "rounded-lg py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all bg-sky-500 text-slate-950 shadow cursor-pointer";
-      const idleCls = "rounded-lg py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white cursor-pointer";
+      const activeBase = "rounded-lg py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all bg-sky-500 text-slate-950 shadow cursor-pointer";
+      const idleBase = "rounded-lg py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white cursor-pointer";
 
       Object.keys(sections).forEach(k => {
+        const extraSpan = k === "training-history" ? "col-span-2 sm:col-span-1 " : "";
         if (k === mode) {
           sections[k].classList.remove("hidden");
-          tabs[k].className = activeCls;
+          tabs[k].className = extraSpan + activeBase;
         } else {
           sections[k].classList.add("hidden");
-          tabs[k].className = idleCls;
+          tabs[k].className = extraSpan + idleBase;
         }
       });
 
       if (mode === "history") {
         loadInferences(historyOffset);
+      } else if (mode === "training-history") {
+        loadTrainingHistory();
       }
     }
 
@@ -2052,6 +2328,7 @@
         document.getElementById("out-json-title").textContent = "Réponse JSON (POST /train) :";
         document.getElementById("out-json").textContent = JSON.stringify(d, null, 2);
         showToast(d.message);
+        trainingHistoryData = null;
       } catch (err) {
         showToast(`Impossible de contacter ${baseUrl}/train.`);
       } finally {
@@ -2087,6 +2364,517 @@
       `).join("");
 
       card.classList.remove("hidden");
+    }
+
+    // =========================================================================
+    // 9. HISTORIQUE D'ENTRAÎNEMENT DE TOUS LES MODÈLES (GET /train/history)
+    // =========================================================================
+    function formatMetric4(val) {
+      if (val === null || val === undefined || Number.isNaN(Number(val))) return "—";
+      return Number(val).toFixed(4);
+    }
+
+    function formatDuration(seconds) {
+      if (seconds === null || seconds === undefined || Number.isNaN(Number(seconds))) return "—";
+      const s = Number(seconds);
+      if (s < 1) return `${Math.round(s * 1000)} ms`;
+      if (s < 60) return `${s.toFixed(2)} s`;
+      const mins = Math.floor(s / 60);
+      const rem = (s % 60).toFixed(1);
+      return `${mins}m ${rem}s`;
+    }
+
+    function familyBadgeHtml(family) {
+      if (!family) return `<span class="text-slate-500">—</span>`;
+      const styles = {
+        arbres: "bg-emerald-500/15 text-emerald-300 border-emerald-400/30",
+        neurones: "bg-sky-500/15 text-sky-300 border-sky-400/30",
+        lineaires: "bg-amber-500/15 text-amber-300 border-amber-400/30"
+      };
+      const cls = styles[family] || "bg-slate-800 text-slate-300 border-slate-700";
+      return `<span class="inline-block rounded-md border px-1.5 py-0.5 text-[10px] font-sans font-medium ${cls}">${escapeHtml(family)}</span>`;
+    }
+
+    function familyBarColor(family) {
+      if (family === "arbres") return "bg-emerald-400";
+      if (family === "neurones") return "bg-sky-400";
+      if (family === "lineaires") return "bg-amber-400";
+      return "bg-slate-400";
+    }
+
+    function sourceLabel(source) {
+      const labels = {
+        api_train: "API /train",
+        notebook_08: "Notebook 08",
+        mlflow: "MLflow"
+      };
+      return labels[source] || source || "—";
+    }
+
+    function runStatusBadgeHtml(run) {
+      if (run.is_active_champion) {
+        const ver = run.registered_version ? ` v${run.registered_version}` : "";
+        return `<span class="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 px-2 py-0.5 text-[10px] font-sans font-bold text-emerald-300">★ Actif${escapeHtml(ver)}</span>`;
+      }
+      if (run.status && run.status !== "FINISHED") {
+        return `<span class="inline-block rounded-full bg-rose-500/20 border border-rose-400/40 px-2 py-0.5 text-[10px] font-sans font-semibold text-rose-300">${escapeHtml(run.status)}</span>`;
+      }
+      if (run.promoted === true) {
+        const ver = run.registered_version ? ` v${run.registered_version}` : "";
+        return `<span class="inline-block rounded-full bg-sky-500/20 border border-sky-400/40 px-2 py-0.5 text-[10px] font-sans font-semibold text-sky-300">Promu${escapeHtml(ver)}</span>`;
+      }
+      if (run.promoted === false) {
+        return `<span class="inline-block rounded-full bg-amber-500/15 border border-amber-400/40 px-2 py-0.5 text-[10px] font-sans font-semibold text-amber-300">Refusé</span>`;
+      }
+      if (run.run_kind === "final") {
+        return `<span class="inline-block rounded-full bg-violet-500/20 border border-violet-400/40 px-2 py-0.5 text-[10px] font-sans font-semibold text-violet-300">Final NB08</span>`;
+      }
+      if (run.run_kind === "variant") {
+        return `<span class="inline-block rounded-full bg-slate-800 border border-slate-700 px-2 py-0.5 text-[10px] font-sans font-medium text-slate-300">Variante NB08</span>`;
+      }
+      return `<span class="inline-block rounded-full bg-slate-800 border border-slate-700 px-2 py-0.5 text-[10px] font-sans text-slate-300">${escapeHtml(run.status || "FINISHED")}</span>`;
+    }
+
+    function syncSelectOptions(selectId, values, defaultLabel, labelFn = (v) => v) {
+      const sel = document.getElementById(selectId);
+      if (!sel) return;
+      const current = sel.value;
+      sel.innerHTML = `<option value="">${escapeHtml(defaultLabel)}</option>` +
+        (values || []).map(v => `<option value="${escapeHtml(v)}">${escapeHtml(labelFn(v))}</option>`).join("");
+      if (current && (values || []).includes(current)) {
+        sel.value = current;
+      }
+    }
+
+    function setTrainingHistoryView(view) {
+      trainingHistoryView = view === "models" ? "models" : "runs";
+      const runsView = document.getElementById("th-runs-view");
+      const modelsView = document.getElementById("th-models-view");
+      const btnRuns = document.getElementById("btn-th-view-runs");
+      const btnModels = document.getElementById("btn-th-view-models");
+
+      const activeBtn = "rounded-md px-2.5 py-1 font-semibold bg-sky-500 text-slate-950 transition cursor-pointer";
+      const idleBtn = "rounded-md px-2.5 py-1 font-semibold text-slate-300 hover:text-white transition cursor-pointer";
+
+      if (trainingHistoryView === "models") {
+        runsView.classList.add("hidden");
+        modelsView.classList.remove("hidden");
+        btnRuns.className = idleBtn;
+        btnModels.className = activeBtn;
+      } else {
+        modelsView.classList.add("hidden");
+        runsView.classList.remove("hidden");
+        btnRuns.className = activeBtn;
+        btnModels.className = idleBtn;
+      }
+      renderTrainingHistoryCurrentView();
+    }
+
+    function resetTrainingHistoryFilters() {
+      ["th-filter-model", "th-filter-family", "th-filter-source", "th-filter-experiment", "th-search"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+      const promotedCb = document.getElementById("th-filter-promoted");
+      if (promotedCb) promotedCb.checked = false;
+      const sortEl = document.getElementById("th-sort-by");
+      if (sortEl) sortEl.value = "date_desc";
+      closeTrainingRunDetail();
+      loadTrainingHistory();
+    }
+
+    function filterHistoryToModel(modelId) {
+      const sel = document.getElementById("th-filter-model");
+      const hasOption = sel && Array.from(sel.options).some(opt => opt.value === modelId);
+      if (hasOption) {
+        sel.value = modelId;
+        setTrainingHistoryView("runs");
+        loadTrainingHistory();
+      } else {
+        const search = document.getElementById("th-search");
+        if (search) search.value = modelId;
+        setTrainingHistoryView("runs");
+        renderTrainingHistoryCurrentView();
+      }
+    }
+
+    async function loadTrainingHistory() {
+      const baseUrl = getApiBaseUrl();
+      const errBox = document.getElementById("th-error");
+      const metaEl = document.getElementById("th-meta");
+      const exportBtn = document.getElementById("btn-th-export");
+
+      errBox.classList.add("hidden");
+
+      const params = new URLSearchParams({ limit: "500", offset: "0" });
+      const modelVal = document.getElementById("th-filter-model").value;
+      const familyVal = document.getElementById("th-filter-family").value;
+      const sourceVal = document.getElementById("th-filter-source").value;
+      const expVal = document.getElementById("th-filter-experiment").value;
+      const promotedOnly = document.getElementById("th-filter-promoted").checked;
+
+      if (modelVal) params.set("model_id", modelVal);
+      if (familyVal) params.set("family", familyVal);
+      if (sourceVal) params.set("source", sourceVal);
+      if (expVal) params.set("experiment_name", expVal);
+      if (promotedOnly) params.set("promoted_only", "true");
+
+      try {
+        const resp = await fetch(`${baseUrl}/train/history?${params.toString()}`);
+        if (!resp.ok) {
+          const errData = await parseErrorResponse(resp);
+          errBox.textContent = `[${resp.status} ${errData.error_code}] ${errData.message}`;
+          errBox.classList.remove("hidden");
+          metaEl.textContent = "MLflow indisponible ou non configuré.";
+          trainingHistoryData = null;
+          exportBtn.disabled = true;
+          document.getElementById("th-runs-body").innerHTML = "";
+          document.getElementById("th-models-body").innerHTML = "";
+          document.getElementById("th-models-chart").innerHTML = "";
+          return;
+        }
+
+        const data = await resp.json();
+        trainingHistoryData = data;
+        exportBtn.disabled = !(data.items && data.items.length > 0);
+
+        syncSelectOptions("th-filter-model", data.available_models, "Tous les modèles");
+        syncSelectOptions("th-filter-family", data.available_families, "Toutes les familles");
+        syncSelectOptions("th-filter-source", data.available_sources, "Toutes les origines", sourceLabel);
+        syncSelectOptions("th-filter-experiment", data.experiments, "Toutes les expériences");
+
+        updateTrainingHistoryKpis(data);
+        renderTrainingHistoryCurrentView();
+      } catch (err) {
+        errBox.textContent = `Impossible de contacter ${baseUrl}/train/history.`;
+        errBox.classList.remove("hidden");
+        metaEl.textContent = "API hors ligne.";
+        exportBtn.disabled = true;
+      }
+    }
+
+    function updateTrainingHistoryKpis(data) {
+      const items = data.items || [];
+      const summaries = data.models_summary || [];
+      const promotedCount = items.filter(r => r.promoted === true).length;
+
+      document.getElementById("th-meta").textContent =
+        `${data.total} run(s) affiché(s) sur ${data.total_all_runs} au total • ${(data.experiments || []).length} expérience(s) MLflow`;
+
+      document.getElementById("th-kpi-runs").textContent = String(data.total);
+      document.getElementById("th-kpi-runs-sub").textContent =
+        `${promotedCount} promu(s) • ${data.total_all_runs} au total`;
+
+      document.getElementById("th-kpi-models").textContent = String(summaries.length);
+      document.getElementById("th-kpi-models-sub").textContent =
+        (data.available_families || []).length ? `Familles : ${data.available_families.join(", ")}` : "Aucune famille détectée";
+
+      const bestByAp = summaries.find(m => m.best_ap_cv !== null && m.best_ap_cv !== undefined);
+      if (bestByAp) {
+        document.getElementById("th-kpi-best-ap").textContent = Number(bestByAp.best_ap_cv).toFixed(4);
+        document.getElementById("th-kpi-best-ap-model").textContent =
+          `${bestByAp.model_id}${bestByAp.model_label ? " — " + bestByAp.model_label : ""}`;
+      } else {
+        document.getElementById("th-kpi-best-ap").textContent = "—";
+        document.getElementById("th-kpi-best-ap-model").textContent = "Aucune métrique AP CV";
+      }
+
+      if (data.active_model_version) {
+        document.getElementById("th-kpi-champion").textContent = `@${data.active_model_alias} v${data.active_model_version}`;
+        document.getElementById("th-kpi-champion-sub").textContent =
+          data.active_run_id ? `Run ${data.active_run_id.slice(0, 10)}…` : data.active_model_name;
+      } else {
+        document.getElementById("th-kpi-champion").textContent = "Aucun modèle actif";
+        document.getElementById("th-kpi-champion-sub").textContent = "Lancez POST /train";
+      }
+    }
+
+    function getDisplayedTrainingRuns() {
+      if (!trainingHistoryData || !Array.isArray(trainingHistoryData.items)) return [];
+      const query = (document.getElementById("th-search").value || "").trim().toLowerCase();
+      const sortBy = document.getElementById("th-sort-by").value || "date_desc";
+
+      let rows = trainingHistoryData.items.slice();
+      if (query) {
+        rows = rows.filter(r => {
+          const hay = [
+            r.run_id, r.run_name, r.model_id, r.model_label, r.family,
+            r.feature_set, r.source, r.experiment_name, r.dataset_name
+          ].filter(Boolean).join(" ").toLowerCase();
+          return hay.includes(query);
+        });
+      }
+
+      const numDesc = (getter) => (a, b) => {
+        const va = getter(a);
+        const vb = getter(b);
+        if (va === null || va === undefined) return (vb === null || vb === undefined) ? 0 : 1;
+        if (vb === null || vb === undefined) return -1;
+        return Number(vb) - Number(va);
+      };
+
+      if (sortBy === "ap_cv_desc") {
+        rows.sort(numDesc(r => r.ap_cv));
+      } else if (sortBy === "test_ap_desc") {
+        rows.sort(numDesc(r => r.test_ap));
+      } else if (sortBy === "f1_desc") {
+        rows.sort(numDesc(r => r.f1 !== null && r.f1 !== undefined ? r.f1 : r.test_f1));
+      } else if (sortBy === "duration_asc") {
+        rows.sort((a, b) => {
+          const va = a.duration_s;
+          const vb = b.duration_s;
+          if (va === null || va === undefined) return (vb === null || vb === undefined) ? 0 : 1;
+          if (vb === null || vb === undefined) return -1;
+          return Number(va) - Number(vb);
+        });
+      } else {
+        rows.sort((a, b) => {
+          const ta = a.started_at ? new Date(a.started_at).getTime() : -1;
+          const tb = b.started_at ? new Date(b.started_at).getTime() : -1;
+          return tb - ta;
+        });
+      }
+      return rows;
+    }
+
+    function renderTrainingHistoryCurrentView() {
+      if (!trainingHistoryData) return;
+      renderTrainingRunsTable(getDisplayedTrainingRuns());
+      renderModelsComparisonView(trainingHistoryData.models_summary || []);
+    }
+
+    function renderTrainingRunsTable(runs) {
+      const tbody = document.getElementById("th-runs-body");
+      document.getElementById("th-runs-count").textContent = `${runs.length} run(s)`;
+
+      if (!runs.length) {
+        tbody.innerHTML = `<tr><td colspan="11" class="py-6 px-4 text-center text-slate-400 font-sans">Aucun entraînement ne correspond aux filtres sélectionnés.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = runs.map(run => {
+        const isSelected = selectedTrainingRun && selectedTrainingRun.run_id === run.run_id;
+        const rowHighlight = run.is_active_champion
+          ? "bg-emerald-500/5 hover:bg-emerald-500/10"
+          : (isSelected ? "bg-sky-500/10 hover:bg-sky-500/15" : "hover:bg-slate-900/80");
+
+        const modelPrimary = run.model_id || run.run_name || run.run_id.slice(0, 8);
+        const modelSub = run.model_label ? `<span class="block text-[10px] font-sans text-slate-400 truncate max-w-[14rem]">${escapeHtml(run.model_label)}</span>` : "";
+
+        const apCvCell = run.ap_cv !== null && run.ap_cv !== undefined
+          ? `<span class="font-semibold text-white">${Number(run.ap_cv).toFixed(4)}</span>` +
+            (run.ap_cv_std !== null && run.ap_cv_std !== undefined ? `<span class="block text-[10px] text-slate-400">± ${Number(run.ap_cv_std).toFixed(4)}</span>` : "")
+          : `<span class="text-slate-500">—</span>`;
+
+        const f1Val = run.f1 !== null && run.f1 !== undefined ? run.f1 : run.test_f1;
+        const rocVal = run.roc_auc !== null && run.roc_auc !== undefined ? run.roc_auc : run.test_roc_auc;
+
+        return `<tr class="${rowHighlight} transition cursor-pointer" data-run-id="${escapeHtml(run.run_id)}" onclick="openTrainingRunDetail(this.dataset.runId)">
+          <td class="py-2 px-3 text-slate-300">${escapeHtml(formatTimestamp(run.started_at))}</td>
+          <td class="py-2 px-3">
+            <div class="flex items-center gap-1.5">
+              <span class="font-semibold text-white">${escapeHtml(modelPrimary)}</span>
+              ${familyBadgeHtml(run.family)}
+            </div>
+            ${modelSub}
+          </td>
+          <td class="py-2 px-3 text-slate-300">${escapeHtml(run.feature_set || "—")}</td>
+          <td class="py-2 px-3 font-sans">
+            <span class="text-slate-200">${escapeHtml(sourceLabel(run.source))}</span>
+            <span class="block text-[10px] font-mono text-slate-400">${escapeHtml(run.experiment_name)}</span>
+          </td>
+          <td class="py-2 px-3">${runStatusBadgeHtml(run)}</td>
+          <td class="py-2 px-3 text-right">${apCvCell}</td>
+          <td class="py-2 px-3 text-right ${run.test_ap !== null && run.test_ap !== undefined ? "text-sky-300 font-semibold" : "text-slate-500"}">${escapeHtml(formatMetric4(run.test_ap))}</td>
+          <td class="py-2 px-3 text-right text-slate-200">${escapeHtml(formatMetric4(f1Val))}</td>
+          <td class="py-2 px-3 text-right text-slate-200">${escapeHtml(formatMetric4(rocVal))}</td>
+          <td class="py-2 px-3 text-right text-slate-400">${escapeHtml(formatDuration(run.duration_s))}</td>
+          <td class="py-2 px-3 text-right">
+            <button type="button" data-run-id="${escapeHtml(run.run_id)}" onclick="event.stopPropagation(); openTrainingRunDetail(this.dataset.runId)"
+              class="rounded-md bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-2 py-1 text-[11px] font-sans text-sky-300 transition cursor-pointer">
+              Détails
+            </button>
+          </td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderModelsComparisonView(summaries) {
+      const chartEl = document.getElementById("th-models-chart");
+      const tbody = document.getElementById("th-models-body");
+
+      const query = (document.getElementById("th-search").value || "").trim().toLowerCase();
+      const filtered = query
+        ? summaries.filter(m => [m.model_id, m.model_label, m.family, m.feature_set].filter(Boolean).join(" ").toLowerCase().includes(query))
+        : summaries;
+
+      if (!filtered.length) {
+        chartEl.innerHTML = `<p class="text-slate-400 py-3 text-center">Aucun modèle à comparer.</p>`;
+        tbody.innerHTML = `<tr><td colspan="10" class="py-6 px-4 text-center text-slate-400 font-sans">Aucun modèle trouvé.</td></tr>`;
+        return;
+      }
+
+      chartEl.innerHTML = filtered.map(m => {
+        const score = m.best_ap_cv !== null && m.best_ap_cv !== undefined ? Number(m.best_ap_cv) : (m.best_test_ap !== null && m.best_test_ap !== undefined ? Number(m.best_test_ap) : null);
+        const pct = score !== null ? Math.max(2, Math.min(100, score * 100)) : 0;
+        const barColor = familyBarColor(m.family);
+        const champTag = m.has_active_champion
+          ? `<span class="ml-1.5 rounded bg-emerald-500/20 border border-emerald-400/40 px-1.5 py-0.5 text-[10px] font-sans font-bold text-emerald-300">★ Actif</span>`
+          : "";
+        return `<div class="grid grid-cols-12 items-center gap-2 py-1 hover:bg-slate-900/60 rounded-lg px-2 transition cursor-pointer"
+          data-model-id="${escapeHtml(m.model_id)}" onclick="filterHistoryToModel(this.dataset.modelId)">
+          <div class="col-span-5 sm:col-span-4 truncate">
+            <span class="font-mono font-semibold text-white">${escapeHtml(m.model_id)}</span>${champTag}
+            ${m.model_label ? `<span class="hidden sm:inline text-[11px] text-slate-400 ml-1">(${escapeHtml(m.model_label)})</span>` : ""}
+          </div>
+          <div class="col-span-5 sm:col-span-6">
+            <div class="h-2.5 w-full rounded-full bg-slate-900 border border-slate-800 overflow-hidden">
+              <div class="h-full rounded-full ${barColor}" style="width: ${pct.toFixed(1)}%"></div>
+            </div>
+          </div>
+          <div class="col-span-2 text-right font-mono font-semibold ${score !== null ? "text-slate-100" : "text-slate-500"}">
+            ${score !== null ? score.toFixed(4) : "—"}
+          </div>
+        </div>`;
+      }).join("");
+
+      tbody.innerHTML = filtered.map(m => {
+        const champBadge = m.has_active_champion
+          ? `<span class="ml-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 px-1.5 py-0.5 text-[10px] font-sans font-bold text-emerald-300">★</span>`
+          : "";
+        return `<tr class="hover:bg-slate-900/80 transition">
+          <td class="py-2 px-3">
+            <span class="font-semibold text-white">${escapeHtml(m.model_id)}</span>${champBadge}
+            ${m.model_label ? `<span class="block text-[10px] font-sans text-slate-400">${escapeHtml(m.model_label)}</span>` : ""}
+          </td>
+          <td class="py-2 px-3">${familyBadgeHtml(m.family)}</td>
+          <td class="py-2 px-3 text-slate-300">${escapeHtml(m.feature_set || "—")}</td>
+          <td class="py-2 px-3 text-right text-slate-200">${m.runs_count}</td>
+          <td class="py-2 px-3 text-right ${m.promoted_count > 0 ? "text-emerald-300 font-semibold" : "text-slate-400"}">${m.promoted_count}</td>
+          <td class="py-2 px-3 text-right font-semibold text-white">${escapeHtml(formatMetric4(m.best_ap_cv))}</td>
+          <td class="py-2 px-3 text-right text-sky-300">${escapeHtml(formatMetric4(m.best_test_ap))}</td>
+          <td class="py-2 px-3 text-right text-slate-200">${escapeHtml(formatMetric4(m.best_f1))}</td>
+          <td class="py-2 px-3 text-slate-400">${escapeHtml(formatTimestamp(m.latest_run_at))}</td>
+          <td class="py-2 px-3 text-right">
+            <button type="button" data-model-id="${escapeHtml(m.model_id)}" onclick="filterHistoryToModel(this.dataset.modelId)"
+              class="rounded-md bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-2 py-1 text-[11px] font-sans text-sky-300 transition cursor-pointer">
+              Voir ses runs
+            </button>
+          </td>
+        </tr>`;
+      }).join("");
+    }
+
+    function openTrainingRunDetail(runId) {
+      if (!trainingHistoryData || !Array.isArray(trainingHistoryData.items)) return;
+      const run = trainingHistoryData.items.find(r => r.run_id === runId);
+      if (!run) return;
+      selectedTrainingRun = run;
+
+      const panel = document.getElementById("th-detail-panel");
+      document.getElementById("th-detail-title").textContent =
+        `${run.model_id || run.run_name || run.run_id.slice(0, 8)}${run.model_label ? " — " + run.model_label : ""}`;
+      document.getElementById("th-detail-badge").innerHTML = runStatusBadgeHtml(run);
+      document.getElementById("th-detail-subtitle").textContent =
+        `Run ID : ${run.run_id} • Nom : ${run.run_name || "—"} • Expérience : ${run.experiment_name}`;
+
+      const metaCards = [
+        { label: "Début / Durée", value: `${formatTimestamp(run.started_at)} (${formatDuration(run.duration_s)})` },
+        { label: "Origine / Jeu de données", value: `${sourceLabel(run.source)}${run.dataset_name ? " • " + run.dataset_name : ""}` },
+        { label: "Seuil de décision / Promotion", value: `${formatMetric4(run.decision_threshold)} / ${run.promotion_threshold !== null && run.promotion_threshold !== undefined ? Number(run.promotion_threshold).toFixed(4) : "—"}` },
+        { label: "Registry & Alias", value: run.registered_version ? `v${run.registered_version}${run.model_aliases && run.model_aliases.length ? " (@" + run.model_aliases.join(", @") + ")" : ""}` : "Non enregistré" }
+      ];
+      document.getElementById("th-detail-meta-grid").innerHTML = metaCards.map(c => `
+        <div class="rounded-lg bg-slate-950/90 p-2.5 border border-slate-800">
+          <span class="block text-[10px] text-slate-400 uppercase">${escapeHtml(c.label)}</span>
+          <span class="mt-0.5 block font-mono text-slate-100 break-words">${escapeHtml(c.value)}</span>
+        </div>
+      `).join("");
+
+      const metricsEntries = Object.entries(run.metrics || {}).sort(([a], [b]) => a.localeCompare(b));
+      document.getElementById("th-detail-metrics").innerHTML = metricsEntries.length
+        ? metricsEntries.map(([k, v]) => `
+            <div class="rounded-lg bg-slate-950/90 p-2.5 border border-slate-800">
+              <span class="block text-[10px] text-slate-400 truncate" title="${escapeHtml(k)}">${escapeHtml(k)}</span>
+              <span class="mt-0.5 block font-mono font-semibold text-slate-100">${Number(v).toFixed(4)}</span>
+            </div>
+          `).join("")
+        : `<p class="col-span-full text-slate-400">Aucune métrique enregistrée.</p>`;
+
+      const renderKvRows = (obj, emptyText) => {
+        const entries = Object.entries(obj || {});
+        if (!entries.length) {
+          return `<tr><td class="py-3 px-3 text-slate-400 font-sans">${escapeHtml(emptyText)}</td></tr>`;
+        }
+        return entries.map(([k, v]) => `
+          <tr class="hover:bg-slate-900/60">
+            <td class="py-1.5 px-3 text-slate-400 align-top whitespace-nowrap">${escapeHtml(k)}</td>
+            <td class="py-1.5 px-3 text-slate-100 break-all">${escapeHtml(v)}</td>
+          </tr>
+        `).join("");
+      };
+
+      document.getElementById("th-detail-params").innerHTML = renderKvRows(run.params, "Aucun paramètre enregistré.");
+      document.getElementById("th-detail-hyperparams").innerHTML = renderKvRows(run.hyperparameters, "Aucun hyperparamètre enregistré.");
+
+      panel.classList.remove("hidden");
+      renderTrainingRunsTable(getDisplayedTrainingRuns());
+      panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function closeTrainingRunDetail() {
+      selectedTrainingRun = null;
+      const panel = document.getElementById("th-detail-panel");
+      if (panel) panel.classList.add("hidden");
+      if (trainingHistoryData) {
+        renderTrainingRunsTable(getDisplayedTrainingRuns());
+      }
+    }
+
+    function copySelectedTrainingRunJson() {
+      if (!selectedTrainingRun) return;
+      const text = JSON.stringify(selectedTrainingRun, null, 2);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast("JSON du run copié dans le presse-papiers."));
+        return;
+      }
+      const tempArea = document.createElement("textarea");
+      tempArea.value = text;
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      document.execCommand("copy");
+      document.body.removeChild(tempArea);
+      showToast("JSON du run copié dans le presse-papiers.");
+    }
+
+    function exportTrainingHistoryCSV() {
+      const runs = getDisplayedTrainingRuns();
+      if (!runs.length) return;
+      const headers = [
+        "started_at", "run_id", "run_name", "experiment_name", "source", "run_kind",
+        "model_id", "model_label", "family", "feature_set", "status", "promoted",
+        "registered_version", "is_active_champion", "ap_cv", "ap_cv_std",
+        "test_ap", "f1", "roc_auc", "precision", "recall", "decision_threshold", "duration_s"
+      ];
+      const csvCell = (val) => {
+        if (val === null || val === undefined) return "";
+        const s = String(val);
+        return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      };
+      const lines = [headers.join(",")];
+      runs.forEach(r => {
+        lines.push(headers.map(h => csvCell(r[h])).join(","));
+      });
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "historique_entrainements_eve.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Export CSV généré (${runs.length} run(s)).`);
     }
 
     window.addEventListener("DOMContentLoaded", () => {
