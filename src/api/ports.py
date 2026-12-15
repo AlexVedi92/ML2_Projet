@@ -40,6 +40,22 @@ class TrainingPipelineRunner(Protocol):
     ) -> dict[str, Any]:
         """Exécute cleaning -> training -> validation et retourne le bilan JSON compatible TrainResponse."""
 
+    def list_runs(
+        self,
+        *,
+        limit: int = 100,
+        offset: int = 0,
+        model_id: str | None = None,
+        family: str | None = None,
+        source: str | None = None,
+        experiment_name: str | None = None,
+        promoted_only: bool = False,
+        active_model_version: str | None = None,
+        active_model_source: str | None = None,
+        active_model_alias: str | None = None,
+    ) -> dict[str, Any]:
+        """Retourne l'historique normalisé des runs MLflow de tous les modèles."""
+
 
 class NullInferenceRepository:
     """Implémentation par défaut tant que src/db/ n'est pas encore branché."""
@@ -82,4 +98,24 @@ class NullTrainingRunner:
                 "Le pipeline d'entraînement (src/training/ : cleaning, training, validation + MLflow) "
                 "n'est pas encore connecté à l'API."
             ),
+        )
+
+    def list_runs(
+        self,
+        *,
+        limit: int = 100,
+        offset: int = 0,
+        model_id: str | None = None,
+        family: str | None = None,
+        source: str | None = None,
+        experiment_name: str | None = None,
+        promoted_only: bool = False,
+        active_model_version: str | None = None,
+        active_model_source: str | None = None,
+        active_model_alias: str | None = None,
+    ) -> dict[str, Any]:
+        raise APIError(
+            status_code=503,
+            error_code="DEPENDENCY_UNAVAILABLE",
+            message="Serveur MLflow non configuré : impossible de lire l'historique des entraînements.",
         )

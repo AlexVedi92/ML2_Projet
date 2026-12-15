@@ -413,8 +413,11 @@ class APITest(unittest.TestCase):
         client, _, _ = self._make_client(runner=None)
         with client:
             resp = client.post("/train", json={})
+            hist_resp = client.get("/train/history")
         self.assertEqual(resp.status_code, 503)
         self.assertEqual(resp.json()["error_code"], "DEPENDENCY_UNAVAILABLE")
+        self.assertEqual(hist_resp.status_code, 503)
+        self.assertEqual(hist_resp.json()["error_code"], "DEPENDENCY_UNAVAILABLE")
 
     # ------------------------------------------------------------------
     # Local joblib model loading & metadata routes
@@ -468,6 +471,8 @@ class APITest(unittest.TestCase):
         self.assertIn('href="favicon.ico"', html_resp.text)
         self.assertIn('href="logo.svg"', html_resp.text)
         self.assertIn('href="apple-touch-icon.png"', html_resp.text)
+        self.assertIn("/train/history", html_resp.text)
+        self.assertIn("training-history-section", html_resp.text)
         self.assertEqual(css_resp.status_code, 200)
         self.assertIn("#bg-canvas", css_resp.text)
         self.assertEqual(logo_resp.status_code, 200)
@@ -476,6 +481,21 @@ class APITest(unittest.TestCase):
         self.assertEqual(favicon_resp.headers["content-type"], "image/x-icon")
         self.assertEqual(apple_icon_resp.status_code, 200)
         self.assertEqual(apple_icon_resp.headers["content-type"], "image/png")
+
+    def test_ui_serves_wider_layout_and_sortable_tables(self) -> None:
+        client, _, _ = self._make_client()
+        with client:
+            html_resp = client.get("/")
+            css_resp = client.get("/interface.css")
+        self.assertEqual(html_resp.status_code, 200)
+        self.assertIn("max-w-[1440px]", html_resp.text)
+        self.assertIn("sortFileTable", html_resp.text)
+        self.assertIn("sortHistoryTable", html_resp.text)
+        self.assertIn("resetFileTableSort", html_resp.text)
+        self.assertIn("resetHistoryTableSort", html_resp.text)
+        self.assertEqual(css_resp.status_code, 200)
+        self.assertIn(".sort-th-btn", css_resp.text)
+        self.assertIn('input[type="password"]', css_resp.text)
 
     def test_inferences_returns_503_when_repository_fails(self) -> None:
         repo = InMemoryRepository(status="ok")
