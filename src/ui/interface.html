@@ -2412,11 +2412,17 @@
         const d = await resp.json();
         renderTrainResult(d);
 
-        document.getElementById("out-statut").textContent = d.promoted ? "Modèle promu (@champion)" : "Modèle refusé (sous le seuil)";
+        const rejectLabel = d.rejection_reason === "below_champion"
+          ? `Modèle refusé (moins bon que le champion v${d.champion_version})`
+          : "Modèle refusé (sous le seuil)";
+        document.getElementById("out-statut").textContent = d.promoted ? "Modèle promu (@champion)" : rejectLabel;
         document.getElementById("out-statut").className = d.promoted
           ? "mt-1 block text-sm sm:text-base font-bold text-emerald-300"
           : "mt-1 block text-sm sm:text-base font-bold text-amber-300";
-        document.getElementById("out-score").textContent = `${d.metric_name.toUpperCase()} = ${Number(d.metric_value).toFixed(4)} (seuil ${Number(d.threshold).toFixed(4)})`;
+        const championScore = d.champion_metric_value != null
+          ? `, champion v${d.champion_version} ${Number(d.champion_metric_value).toFixed(4)}`
+          : "";
+        document.getElementById("out-score").textContent = `${d.metric_name.toUpperCase()} = ${Number(d.metric_value).toFixed(4)} (seuil ${Number(d.threshold).toFixed(4)}${championScore})`;
         document.getElementById("out-target").textContent = `${d.model_id} (${d.feature_set})`;
         document.getElementById("response-source-tag").textContent = "POST /train • 200 OK";
         renderTraceability(

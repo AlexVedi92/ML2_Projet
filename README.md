@@ -129,7 +129,9 @@ Depuis l'interface http://localhost:8000 (ou via `curl`) :
      -H "Content-Type: application/json" \
      -d '{"dataset_path": "data.csv", "model_id": "dummy", "metric_threshold": 0.85}'
    ```
-   Le run est logué dans MLflow avec `status = "rejected"`, `promoted = false`, et le modèle actif `@champion` reste en version `1`.
+   Le run est logué dans MLflow avec `status = "rejected"`, `promoted = false`, `rejection_reason = "below_threshold"`, et le modèle actif `@champion` reste en version `1`.
+
+   > **Règle challenger vs champion** : passer le seuil ne suffit pas. Un modèle n'est promu que s'il est aussi **au moins aussi bon que le `@champion` actuel** sur la même métrique (égalité acceptée) et le même jeu de données. Par exemple, entraîner `rf_etendu` (AP ≈ 0.948) après `rf` (AP ≈ 0.976) renvoie `status = "rejected"` avec `rejection_reason = "below_champion"`, et le message indique la version et le score du champion. Sans champion comparable (premier entraînement, autre dataset, autre métrique), seule la règle du seuil s'applique.
 4. **Exécuter une prédiction unitaire (`POST /predict`)** depuis le formulaire (ex. preset *Proxima Cen b*) ou :
    ```bash
    curl -X POST http://localhost:8000/predict \

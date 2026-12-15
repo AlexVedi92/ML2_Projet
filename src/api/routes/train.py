@@ -105,7 +105,8 @@ def trigger_training(
     payload: TrainRequest | None = Body(default=None),
     x_api_key: str | None = Header(default=None, alias="X-API-Key"),
 ) -> TrainResponse:
-    """Lance le pipeline d'entraînement, logue dans MLflow et promeut si le seuil est atteint."""
+    """Lance le pipeline d'entraînement, logue dans MLflow et promeut si le seuil est atteint
+    et si le modèle est au moins aussi bon que le @champion actuel."""
     settings = request.app.state.settings
     model_manager = request.app.state.model_manager
     training_runner = request.app.state.training_runner
@@ -168,13 +169,40 @@ def trigger_training(
             else (active_model.version if active_model else None)
         )
 
-        default_msg = (
-            f"Modèle '{model_id}' validé ({metric_name}={metric_value:.4f} >= {threshold:.4f}) "
-            f"et promu vers l'alias '{settings.mlflow_model_alias}' (version {registered_version})."
-            if promoted
-            else f"Modèle '{model_id}' non promu ({metric_name}={metric_value:.4f} < {threshold:.4f}). "
-            f"Le modèle actif (version {active_version or 'aucun'}) reste inchangé."
+        rejection_reason = result.get("rejection_reason")
+        champion_version = (
+            str(result["champion_version"]) if result.get("champion_version") is not None else None
         )
+        champion_metric_value = (
+            float(result["champion_metric_value"])
+            if result.get("champion_metric_value") is not None
+            else None
+        )
+
+        if promoted:
+            champion_note = (
+                f", >= champion v{champion_version} ({champion_metric_value:.4f})"
+                if champion_metric_value is not None
+                else ""
+            )
+            default_msg = (
+                f"Modèle '{model_id}' validé ({metric_name}={metric_value:.4f} >= "
+                f"seuil {threshold:.4f}{champion_note}) et promu vers l'alias "
+                f"'{settings.mlflow_model_alias}' (version {registered_version})."
+            )
+        elif rejection_reason == "below_champion" and champion_metric_value is not None:
+            default_msg = (
+                f"Modèle '{model_id}' non promu : {metric_name}={metric_value:.4f} passe le seuil "
+                f"({threshold:.4f}) mais est moins bon que le champion actuel "
+                f"v{champion_version} ({metric_name}={champion_metric_value:.4f}). "
+                f"Le modèle actif (version {active_version or 'aucun'}) reste inchangé."
+            )
+        else:
+            default_msg = (
+                f"Modèle '{model_id}' non promu ({metric_name}={metric_value:.4f} sous le "
+                f"seuil {threshold:.4f}). "
+                f"Le modèle actif (version {active_version or 'aucun'}) reste inchangé."
+            )
 
         response = TrainResponse(
             status="promoted" if promoted else "rejected",
@@ -195,6 +223,10 @@ def trigger_training(
             registered_version=registered_version,
             active_model_version=active_version,
             model_alias=str(result.get("model_alias", settings.mlflow_model_alias)),
+            rejection_reason=rejection_reason,
+            champion_version=champion_version,
+            champion_metric_value=champion_metric_value,
+            champion_comparison=result.get("champion_comparison"),
             duration_s=duration_s,
             timestamp=utc_now(),
             message=str(result.get("message") or default_msg),

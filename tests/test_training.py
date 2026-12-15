@@ -8,19 +8,27 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
 
 import mlflow
-import numpy as np
 import pandas as pd
 from fastapi.testclient import TestClient
+from sklearn.dummy import DummyClassifier
+from sklearn.pipeline import Pipeline
 
 from api.config import Settings
+from api.exceptions import APIError
 from api.main import create_app
 from tests.test_api import InMemoryRepository
 from training.cleaning import clean_dataset, prepare_modeling_splits
-from training.validation import evaluate_promotion_decision
+from training.training import TrainingResult
+from training.validation import (
+    evaluate_champion_comparison,
+    evaluate_promotion_decision,
+    validate_and_promote,
+)
 
 
 def _synthetic_hwc_dataframe(n_stars: int = 24) -> pd.DataFrame:
@@ -152,6 +160,156 @@ class CleaningAndValidationTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             evaluate_promotion_decision("ap", float("nan"), 0.85)
 
+    def test_evaluate_champion_comparison_tie_promotes(self) -> None:
+        self.assertTrue(evaluate_champion_comparison("ap", 0.95, 0.95))
+        self.assertFalse(evaluate_champion_comparison("ap", 0.948, 0.976))
+        self.assertTrue(evaluate_champion_comparison("ap", 0.98, 0.976))
+        # Métrique à minimiser : plus bas = meilleur
+        self.assertTrue(evaluate_champion_comparison("rmse", 0.10, 0.12))
+        self.assertFalse(evaluate_champion_comparison("rmse", 0.13, 0.12))
+
+
+def _fake_training_result(model_id: str, ap: float) -> TrainingResult:
+    """Résultat d'entraînement minimal avec une AP imposée (contrôle exact de la décision)."""
+    pipeline = Pipeline([("clf", DummyClassifier(strategy="prior"))])
+    pipeline.fit(pd.DataFrame({"x": [0.0, 1.0, 2.0, 3.0]}), [0, 1, 0, 1])
+    return TrainingResult(
+        model_id=model_id,
+        model_label=model_id,
+        family="test",
+        feature_set="app",
+        transformation="aucune",
+        expected_columns=["x"],
+        decision_threshold=0.5,
+        pipeline=pipeline,
+        metrics={"ap": ap, "f1": 0.5},
+        hyperparameters={},
+    )
+
+
+class ChallengerVsChampionTest(unittest.TestCase):
+    """Règle de promotion : seuil ET au moins aussi bon que le @champion actuel."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.tmp = Path(self._tmp.name)
+        self.dataset_path = self.tmp / "hwc_sample.csv"
+        self.dataset_path.write_text("x\n0\n", encoding="utf-8")
+        self.tracking_uri = f"sqlite:///{(self.tmp / 'mlflow.db').as_posix()}"
+        self.settings = Settings(
+            _env_file=None,
+            mlflow_tracking_uri=self.tracking_uri,
+            mlflow_experiment_name="eve-test-champion",
+            mlflow_model_name="eve-test-champion-classifier",
+            mlflow_model_alias="champion",
+            local_model_path=None,
+            database_url=None,
+        )
+        self.client = mlflow.tracking.MlflowClient(tracking_uri=self.tracking_uri)
+
+    def tearDown(self) -> None:
+        mlflow.set_tracking_uri(None)
+
+    def _train(self, model_id: str, ap: float, *, dataset_sha256: str = "sha-a") -> dict:
+        return validate_and_promote(
+            _fake_training_result(model_id, ap),
+            settings=self.settings,
+            dataset_path=self.dataset_path,
+            dataset_sha256=dataset_sha256,
+            cleaning_stats={"rows_raw": 4, "rows_clean": 4, "rows_dropped": 0},
+            metric_name="ap",
+            metric_threshold=0.85,
+        )
+
+    def _champion_version(self) -> str:
+        return str(
+            self.client.get_model_version_by_alias(
+                self.settings.mlflow_model_name, self.settings.mlflow_model_alias
+            ).version
+        )
+
+    def test_weaker_challenger_above_threshold_is_rejected_then_better_one_promoted(self) -> None:
+        # 1. Aucun champion : règle du seuil seule -> rf promu v1
+        first = self._train("rf", 0.976)
+        self.assertTrue(first["promoted"])
+        self.assertEqual(first["registered_version"], "1")
+        self.assertEqual(first["champion_comparison"], "no_champion")
+        self.assertIsNone(first["rejection_reason"])
+
+        # 2. Challenger au-dessus du seuil mais moins bon que le champion -> refusé
+        weaker = self._train("rf_etendu", 0.948)
+        self.assertFalse(weaker["promoted"])
+        self.assertEqual(weaker["rejection_reason"], "below_champion")
+        self.assertEqual(weaker["champion_comparison"], "compared")
+        self.assertEqual(weaker["champion_version"], "1")
+        self.assertAlmostEqual(weaker["champion_metric_value"], 0.976)
+        self.assertIsNone(weaker["registered_version"])
+        self.assertEqual(weaker["active_model_version"], "1")
+        self.assertEqual(self._champion_version(), "1")
+
+        # Le refus reste tracé dans MLflow
+        run = self.client.get_run(weaker["run_id"])
+        self.assertEqual(run.data.metrics["promoted"], 0.0)
+        self.assertAlmostEqual(run.data.metrics["champion_metric_value"], 0.976)
+        self.assertEqual(run.data.params["champion_version"], "1")
+        self.assertEqual(run.data.tags["eve_rejection_reason"], "below_champion")
+        summary = mlflow.artifacts.load_dict(
+            f"{run.info.artifact_uri}/training_summary.json"
+        )
+        self.assertEqual(summary["validation"]["rejection_reason"], "below_champion")
+        self.assertEqual(summary["validation"]["champion_version"], "1")
+
+        # 3. Sous le seuil : motif below_threshold, champion inchangé
+        low = self._train("dummy", 0.10)
+        self.assertFalse(low["promoted"])
+        self.assertEqual(low["rejection_reason"], "below_threshold")
+        self.assertEqual(self._champion_version(), "1")
+
+        # 4. Égalité avec le champion (ré-entraînement du même modèle) -> promu v2
+        tie = self._train("rf", 0.976)
+        self.assertTrue(tie["promoted"])
+        self.assertEqual(tie["registered_version"], "2")
+
+        # 5. Meilleur challenger -> promu v3 et devient le champion
+        better = self._train("hist", 0.99)
+        self.assertTrue(better["promoted"])
+        self.assertEqual(better["registered_version"], "3")
+        self.assertEqual(better["champion_version"], "2")
+        self.assertEqual(self._champion_version(), "3")
+
+    def test_champion_on_other_dataset_falls_back_to_threshold(self) -> None:
+        self._train("rf", 0.976, dataset_sha256="sha-a")
+        other = self._train("rf_etendu", 0.948, dataset_sha256="sha-b")
+        self.assertTrue(other["promoted"])
+        self.assertEqual(other["champion_comparison"], "dataset_mismatch")
+        self.assertIsNone(other["champion_metric_value"])
+        self.assertEqual(self._champion_version(), "2")
+
+    def test_champion_read_failure_falls_back_to_threshold(self) -> None:
+        champion_run_id = self._train("rf", 0.976)["run_id"]
+        real_get_run = mlflow.tracking.MlflowClient.get_run
+
+        def failing_get_run(client, run_id):
+            # Seule la lecture du run du champion échoue (MLflow appelle get_run ailleurs).
+            if run_id == champion_run_id:
+                raise ConnectionError("MLflow injoignable")
+            return real_get_run(client, run_id)
+
+        with mock.patch.object(
+            mlflow.tracking.MlflowClient, "get_run", autospec=True, side_effect=failing_get_run
+        ):
+            with self.assertLogs("eve.training.validation", level="WARNING"):
+                result = self._train("rf_etendu", 0.948)
+        self.assertTrue(result["promoted"])
+        self.assertEqual(result["champion_comparison"], "error")
+        self.assertEqual(result["champion_version"], "1")
+
+    def test_missing_tracking_uri_still_raises(self) -> None:
+        self.settings = Settings(_env_file=None, mlflow_tracking_uri=None)
+        with self.assertRaises(APIError):
+            self._train("rf", 0.976)
+
 
 class EndToEndTrainAndPredictTest(unittest.TestCase):
     def setUp(self) -> None:
@@ -237,6 +395,9 @@ class EndToEndTrainAndPredictTest(unittest.TestCase):
             self.assertEqual(body_ko["status"], "rejected")
             self.assertIsNone(body_ko["registered_version"])
             self.assertEqual(body_ko["active_model_version"], "1")
+            self.assertEqual(body_ko["rejection_reason"], "below_threshold")
+            self.assertEqual(body_ko["champion_version"], "1")
+            self.assertIn("sous le seuil", body_ko["message"])
 
             # Le modèle actif reste v1
             self.assertEqual(client.get("/model/info").json()["version"], "1")

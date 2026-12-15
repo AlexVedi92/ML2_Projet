@@ -304,6 +304,25 @@ class TrainResponse(BaseModel):
     registered_version: str | None = None
     active_model_version: str | None = None
     model_alias: str
+    rejection_reason: Literal["below_threshold", "below_champion"] | None = Field(
+        default=None,
+        description="Motif du refus : sous le seuil, ou moins bon que le @champion actuel.",
+    )
+    champion_version: str | None = Field(
+        default=None,
+        description="Version du @champion au moment de la décision (None si aucun).",
+    )
+    champion_metric_value: float | None = Field(
+        default=None,
+        description="Score du @champion sur la même métrique (None si non comparable).",
+    )
+    champion_comparison: str | None = Field(
+        default=None,
+        description=(
+            "Statut de la comparaison : compared, no_champion, metric_unavailable, "
+            "metric_mismatch, dataset_mismatch ou error."
+        ),
+    )
     duration_s: float
     timestamp: datetime
     message: str
