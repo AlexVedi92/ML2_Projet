@@ -457,18 +457,30 @@ class APITest(unittest.TestCase):
             self.assertEqual(hist["total"], 1)
             self.assertEqual(len(hist["items"]), 1)
 
-    def test_ui_routes_serve_html_and_css(self) -> None:
+    def test_ui_routes_serve_html_css_and_logo(self) -> None:
         client, _, _ = self._make_client()
         with client:
             html_resp = client.get("/")
             css_resp = client.get("/interface.css")
+            logo_resp = client.get("/logo.svg")
+            favicon_resp = client.get("/favicon.ico")
+            apple_icon_resp = client.get("/apple-touch-icon.png")
         self.assertEqual(html_resp.status_code, 200)
         self.assertIn("Projet EVE", html_resp.text)
         self.assertIn("/predict", html_resp.text)
+        self.assertIn('href="favicon.ico"', html_resp.text)
+        self.assertIn('href="logo.svg"', html_resp.text)
+        self.assertIn('href="apple-touch-icon.png"', html_resp.text)
         self.assertIn("/train/history", html_resp.text)
         self.assertIn("training-history-section", html_resp.text)
         self.assertEqual(css_resp.status_code, 200)
         self.assertIn("#bg-canvas", css_resp.text)
+        self.assertEqual(logo_resp.status_code, 200)
+        self.assertEqual(logo_resp.headers["content-type"], "image/svg+xml")
+        self.assertEqual(favicon_resp.status_code, 200)
+        self.assertEqual(favicon_resp.headers["content-type"], "image/x-icon")
+        self.assertEqual(apple_icon_resp.status_code, 200)
+        self.assertEqual(apple_icon_resp.headers["content-type"], "image/png")
 
     def test_ui_serves_wider_layout_and_sortable_tables(self) -> None:
         client, _, _ = self._make_client()

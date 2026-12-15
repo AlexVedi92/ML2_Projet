@@ -130,6 +130,9 @@ def _mount_ui_routes(app: FastAPI, ui_dir: Path) -> None:
     """Expose l'interface web directement depuis FastAPI."""
     html_path = ui_dir / "interface.html"
     css_path = ui_dir / "interface.css"
+    logo_path = ui_dir / "logo.svg"
+    favicon_ico_path = ui_dir / "favicon.ico"
+    apple_touch_icon_path = ui_dir / "apple-touch-icon.png"
 
     @app.get("/", include_in_schema=False)
     def serve_ui() -> FileResponse:
@@ -140,6 +143,24 @@ def _mount_ui_routes(app: FastAPI, ui_dir: Path) -> None:
         @app.get("/interface.css", include_in_schema=False)
         def serve_ui_css() -> FileResponse:
             return FileResponse(css_path, media_type="text/css")
+
+    if logo_path.is_file():
+
+        @app.get("/logo.svg", include_in_schema=False)
+        def serve_ui_logo() -> FileResponse:
+            return FileResponse(logo_path, media_type="image/svg+xml")
+
+    if favicon_ico_path.is_file():
+
+        @app.get("/favicon.ico", include_in_schema=False)
+        def serve_ui_favicon() -> FileResponse:
+            return FileResponse(favicon_ico_path, media_type="image/x-icon")
+
+    if apple_touch_icon_path.is_file():
+
+        @app.get("/apple-touch-icon.png", include_in_schema=False)
+        def serve_ui_apple_touch_icon() -> FileResponse:
+            return FileResponse(apple_touch_icon_path, media_type="image/png")
 
 
 app = create_app()
