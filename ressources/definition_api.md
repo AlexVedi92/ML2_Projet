@@ -13,7 +13,7 @@ L'API FastAPI constitue le **point d'entrée unique de production** entre l'inte
 Elle permet de passer de l'exploration en notebook au service prédictif complet :
 
 1. **Exposer l'inférence (`POST /predict`)** sur le modèle validé et actif du **MLflow Model Registry** (chargé via un alias stable, par exemple `champion`).
-2. **Déclencher un cycle complet d'entraînement (`POST /train`)** exécutant les trois étapes obligatoires `cleaning` → `training` → `validation`, traçant le run dans MLflow et ne promouvant le modèle que si la métrique atteint le seuil configuré.
+2. **Déclencher un cycle complet d'entraînement (`POST /train`)** exécutant les trois étapes obligatoires `cleaning` → `training` → `validation`, traçant le run dans MLflow et ne promouvant le modèle que si la métrique atteint le seuil configuré **et** qu'elle est au moins aussi bonne que celle du modèle `@champion` actuel.
 3. **Garantir la qualité des données** par une validation stricte **Pydantic** en entrée et des **réponses JSON explicites** (succès comme erreurs).
 4. **Assurer la traçabilité** en enregistrant chaque requête d'inférence et son résultat dans **PostgreSQL** avec la version exacte du modèle utilisé.
 5. **Fournir un diagnostic rapide (`GET /health`)** sur la disponibilité de l'API, de PostgreSQL, de MLflow et du modèle actif.
@@ -68,11 +68,14 @@ flowchart LR
    - Construction et entraînement de la `Pipeline` scikit-learn via `src/ml2_projet/modeles.py` (imputation, encodage/transformation selon la variante, estimateur, puis calibrage du seuil de décision F1 hors pli via `src/ml2_projet/selection.py` et encapsulation dans `FixedThresholdClassifier`). Par défaut, la variante retenue à l'issue du notebook 08 est **`rf`** (*Forêt aléatoire · équilibrée*, 300 arbres, `features_app`, transformation `brut`, AP CV = `0.9765 ± 0.0198`, seuil OOF = `0.4967`).
    - Enregistrement dans MLflow Tracking : paramètres, métriques (`ap`, `f1`, `roc_auc`, `precision`, `recall`), jeu de variables (`app` ou `etendu`), empreinte des données et artefact modèle.
 4. **Étape 3 — Validation et promotion (`src/training/validation.py`)** :
-   - Comparaison de la métrique principale configurée (`TRAINING_METRIC_NAME`, par exemple `ap` ou `f1`) au seuil configurable (`TRAINING_METRIC_THRESHOLD`, jamais codé en dur) :
-     - Métrique à maximiser (`ap`, `f1`, `roc_auc`) : promu si `metric_value >= threshold`.
-     - Métrique à minimiser (le cas échéant) : promu si `metric_value <= threshold`.
+   - **Règle challenger vs champion** : un modèle n'est promu que si les **deux** conditions suivantes sont vraies.
+     1. **Seuil** : la métrique principale configurée (`TRAINING_METRIC_NAME`, par exemple `ap` ou `f1`) respecte le seuil configurable (`TRAINING_METRIC_THRESHOLD`, jamais codé en dur) :
+        - Métrique à maximiser (`ap`, `f1`, `roc_auc`) : `metric_value >= threshold`.
+        - Métrique à minimiser (le cas échéant) : `metric_value <= threshold`.
+     2. **Champion** : la métrique est au moins aussi bonne que celle du modèle `@champion` actuel (`>=` à maximiser, `<=` à minimiser). En cas d'**égalité**, le challenger est promu (ré-entraîner le même modèle reste possible). Le score du champion est lu dans MLflow (`get_model_version_by_alias` → `run_id` → métriques du run).
+   - **Repli sur le seuil seul** : la comparaison au champion est ignorée (champ `champion_comparison`) s'il n'y a pas encore de champion (`no_champion`), si son run n'a pas de valeur pour cette métrique (`metric_unavailable`), s'il a été promu sur une autre métrique (`metric_mismatch`), s'il a été entraîné sur un **autre jeu de données** (paramètre `dataset_sha256` différent → scores non comparables, `dataset_mismatch`), ou si la lecture MLflow du champion échoue (`error`, simple avertissement dans les logs, l'entraînement n'échoue pas).
    - **Si promu** : création d'une nouvelle version dans le MLflow Model Registry, réaffectation de l'alias stable `champion` vers cette version, et **rechargement atomique** du modèle en mémoire dans l'API.
-   - **Si refusé** : le run et la décision (`promoted = false`) sont logués dans MLflow et dans les logs applicatifs ; **le modèle `@champion` actif reste strictement inchangé**.
+   - **Si refusé** : le run et la décision (`promoted = false`) sont logués dans MLflow et dans les logs applicatifs, avec le motif `rejection_reason` (`below_threshold` : sous le seuil ; `below_champion` : au-dessus du seuil mais moins bon que le champion), `champion_version` et `champion_metric_value` (params, métriques, tags `eve_*` et `training_summary.json`) ; **le modèle `@champion` actif reste strictement inchangé**.
 
 ### 2.4 Gestion du cycle de vie du modèle dans FastAPI
 
@@ -167,7 +170,7 @@ src/
     ├── __init__.py
     ├── cleaning.py        # Étape 1 : nettoyage réutilisable (portage notebooks 03/04)
     ├── training.py        # Étape 2 : entraînement (via src/ml2_projet/) + logging MLflow
-    └── validation.py      # Étape 3 : validation seuil + promotion Model Registry (@champion)
+    └── validation.py      # Étape 3 : validation seuil + challenger vs champion, promotion Model Registry (@champion)
 ```
 
 ---
@@ -180,7 +183,7 @@ src/
 | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/health` | **Obligatoire** | État de l'API, PostgreSQL, MLflow et modèle actif | `200`, `503` |
 | `POST` | `/predict` | **Obligatoire** | Inférence sur une exoplanète + enregistrement PostgreSQL | `200`, `422`, `500`, `503` |
-| `POST` | `/train` | **Obligatoire** | Exécute `cleaning` → `training` → `validation`, logue MLflow et promeut si seuil atteint | `200`, `400`, `401`, `403`, `409`, `422`, `500`, `503` |
+| `POST` | `/train` | **Obligatoire** | Exécute `cleaning` → `training` → `validation`, logue MLflow et promeut si seuil atteint et champion égalé ou battu | `200`, `400`, `401`, `403`, `409`, `422`, `500`, `503` |
 | `POST` | `/predict/file` | Complémentaire (UI) | Inférence par lot sur un fichier `.csv`, `.xlsx` ou `.parquet` | `200`, `400`, `413`, `422`, `503` |
 | `GET` | `/model/info` | Complémentaire | Métadonnées du modèle `@champion` actuellement servi | `200`, `503` |
 | `GET` | `/inferences` | Complémentaire | Historique paginé des dernières inférences stockées en base | `200`, `503` |
@@ -206,7 +209,7 @@ src/
 - **Effet de bord** : insertion d'une ligne dans la table PostgreSQL `inferences`.
 
 #### `POST /train`
-- **Objectif** : exécuter la pipeline complète (`cleaning`, `training`, `validation`), enregistrer le run dans MLflow et mettre à jour l'alias `@champion` uniquement si le seuil configuré est respecté.
+- **Objectif** : exécuter la pipeline complète (`cleaning`, `training`, `validation`), enregistrer le run dans MLflow et mettre à jour l'alias `@champion` uniquement si le seuil configuré est respecté **et** que le modèle est au moins aussi bon que le champion actuel (cf. §2.3, étape 3).
 - **Content-Type** : `application/json` (corps optionnel : `{}` utilise la configuration par défaut).
 - **En-tête optionnel** : `X-API-Key: <clé>` (vérifié uniquement si `TRAIN_API_KEY` est configurée).
 - **Paramètres d'entrée autorisés** :
@@ -341,9 +344,13 @@ Les noms de champs reprennent exactement le dictionnaire de données final (`res
   "registered_version": "4",
   "active_model_version": "4",
   "model_alias": "champion",
+  "rejection_reason": null,
+  "champion_version": "3",
+  "champion_metric_value": 0.9765,
+  "champion_comparison": "compared",
   "duration_s": 6.42,
   "timestamp": "2026-12-07T10:20:11.810Z",
-  "message": "Modèle 'rf' validé (ap=0.9765 >= 0.8500) et promu vers l'alias 'champion' (version 4)."
+  "message": "Modèle 'rf' validé (ap=0.9765 >= seuil 0.8500, >= champion v3 (0.9765)) et promu vers l'alias 'champion' (version 4)."
 }
 ```
 
@@ -372,13 +379,39 @@ Les noms de champs reprennent exactement le dictionnaire de données final (`res
   "registered_version": null,
   "active_model_version": "4",
   "model_alias": "champion",
+  "rejection_reason": "below_threshold",
+  "champion_version": "4",
+  "champion_metric_value": 0.9765,
+  "champion_comparison": "compared",
   "duration_s": 1.12,
   "timestamp": "2026-12-07T10:25:02.405Z",
-  "message": "Modèle 'dummy' non promu (ap=0.0131 < 0.8500). Le modèle actif (version 4) reste inchangé."
+  "message": "Modèle 'dummy' non promu (ap=0.0131 sous le seuil 0.8500). Le modèle actif (version 4) reste inchangé."
 }
 ```
 
-> Champs obligatoires CDC §7 couverts : `status`, `run_id`, `metric_name`/`metric_value`, `threshold`, `promoted` (décision de promotion).
+#### 6. `POST /train` — Réponse `200 OK` (modèle refusé car moins bon que le champion)
+
+Même structure que l'exemple 5 ; seuls les champs de décision changent (ex. `rf_etendu`, AP `0.948`, au-dessus du seuil mais sous le champion `rf` v4) :
+
+```json
+{
+  "status": "rejected",
+  "promoted": false,
+  "model_id": "rf_etendu",
+  "metric_name": "ap",
+  "metric_value": 0.948,
+  "threshold": 0.85,
+  "registered_version": null,
+  "active_model_version": "4",
+  "rejection_reason": "below_champion",
+  "champion_version": "4",
+  "champion_metric_value": 0.9765,
+  "champion_comparison": "compared",
+  "message": "Modèle 'rf_etendu' non promu : ap=0.9480 passe le seuil (0.8500) mais est moins bon que le champion actuel v4 (ap=0.9765). Le modèle actif (version 4) reste inchangé."
+}
+```
+
+> Champs obligatoires CDC §7 couverts : `status`, `run_id`, `metric_name`/`metric_value`, `threshold`, `promoted` (décision de promotion). Les champs `rejection_reason`, `champion_version`, `champion_metric_value` et `champion_comparison` sont optionnels (rétrocompatibles) et expliquent la décision.
 
 ---
 
@@ -451,6 +484,7 @@ Suite à la fusion sur `main` de la modélisation complète (notebooks `05` à `
 3. **Champs supplémentaires envoyés par l'interface (25 colonnes)** :
    - Le formulaire fusionné sur `main` envoie les 25 colonnes du dictionnaire EVE, incluant `habitabilite_classe` (cible optionnelle), `etoile_type_spectral` avec les valeurs étendues (`BD`, `WD`, `PSR`), et 6 variables non utilisées par `features_app`/`features_etendu` (`planete_densite_terre`, `planete_gravite_terre`, `planete_vitesse_liberation_terre`, `planete_periode_jours`, `planete_temp_equilibre_k`, `methode_detection`).
    - Le schéma Pydantic de `POST /predict` utilisera `extra="ignore"` (et un filtrage strict sur les colonnes attendues par le modèle avant l'inférence) afin de rester compatible avec le formulaire tout en **garantissant qu'aucune colonne cible n'entre jamais dans le modèle ni ne provoque de fuite de données**.
+   - **Mise à jour** : ces 7 champs ignorés (`habitabilite_classe` et les 6 variables ci-dessus) ont depuis été retirés du formulaire manuel. Il n'envoie plus que les 18 colonnes du schéma `PredictRequest` (identifiants, 4 `features_app` et 12 variables `features_etendu`). L'import de fichiers tolère toujours ces colonnes : elles sont simplement ignorées par l'aperçu local et par l'API.
 4. **Cohérence avec la modélisation finalisée (`src/ml2_projet/` & notebook 08)** :
    - Le gagnant retenu en validation croisée est **`rf`** (*Forêt aléatoire · équilibrée* sur les **4 variables `features_app`**, AP CV = `0.9765 ± 0.0198`, seuil OOF = `0.4967`, test final AP = `1.0` / F1 = `0.9333`).
    - Le pipeline scikit-learn produit par `construire_pipeline(..., seuil=seuil)` embarque `FixedThresholdClassifier`, et les clés de métriques internes de `src/ml2_projet/modelisation.py` utilisent `rappel` (à mapper vers `recall` dans le JSON de `POST /train`).
@@ -471,5 +505,6 @@ Tests locaux automatisés implémentés dans `tests/test_api.py` (exécutables v
 - `POST /predict` avec entrée invalide (champ obligatoire manquant, rayon négatif, excentricité `>= 1`, `NaN`) : retourne `422` avec le format d'erreur standardisé.
 - `POST /predict` sans modèle promu : retourne `503` (`MODEL_NOT_READY`).
 - `POST /train` avec métrique au-dessus et à la limite du seuil (`metric >= threshold`) : logue dans MLflow, crée une nouvelle version dans le Registry et déplace l'alias `@champion`.
-- `POST /train` avec métrique sous le seuil (`metric < threshold`) : retourne `status = "rejected"`, `promoted = false`, et vérifie que le modèle `@champion` actif n'a pas été remplacé.
+- `POST /train` avec métrique sous le seuil (`metric < threshold`) : retourne `status = "rejected"`, `promoted = false`, `rejection_reason = "below_threshold"`, et vérifie que le modèle `@champion` actif n'a pas été remplacé.
+- Règle challenger vs champion (`tests/test_training.py`, `ChallengerVsChampionTest`) : un modèle fort est promu, puis un modèle plus faible mais au-dessus du seuil est refusé (`rejection_reason = "below_champion"`, run logué avec `promoted = 0`, `champion_version`, `champion_metric_value`) sans déplacer `@champion` ; une égalité et un meilleur modèle sont promus ; repli sur le seuil seul si le champion a été entraîné sur un autre jeu de données ou si sa lecture MLflow échoue.
 - `POST /train` avec chemin de données non autorisé (`../etc/passwd`) : retourne `400` (`INVALID_DATASET_PATH`).

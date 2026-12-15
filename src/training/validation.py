@@ -1,4 +1,4 @@
-"""Étape 3 du pipeline : validation par seuil, tracking MLflow et promotion Registry."""
+"""Étape 3 du pipeline : validation (seuil + challenger vs champion), tracking MLflow et promotion."""
 
 from __future__ import annotations
 
@@ -24,6 +24,10 @@ logger = logging.getLogger("eve.training.validation")
 MINIMIZE_METRICS: frozenset[str] = frozenset({"rmse", "mae", "mse", "log_loss", "brier"})
 
 
+REJECTION_BELOW_THRESHOLD = "below_threshold"
+REJECTION_BELOW_CHAMPION = "below_champion"
+
+
 def evaluate_promotion_decision(metric_name: str, metric_value: float, threshold: float) -> bool:
     """Compare la métrique mesurée au seuil configurable (sans valeur codée en dur)."""
     if not math.isfinite(metric_value) or not math.isfinite(threshold):
@@ -32,6 +36,72 @@ def evaluate_promotion_decision(metric_name: str, metric_value: float, threshold
     if normalized in MINIMIZE_METRICS:
         return metric_value <= threshold
     return metric_value >= threshold
+
+
+def evaluate_champion_comparison(
+    metric_name: str, metric_value: float, champion_value: float
+) -> bool:
+    """Vrai si le challenger est au moins aussi bon que le champion (égalité -> promotion)."""
+    return evaluate_promotion_decision(metric_name, metric_value, champion_value)
+
+
+def _read_champion(
+    client: MlflowClient,
+    *,
+    model_name: str,
+    model_alias: str,
+    metric_name: str,
+    dataset_sha256: str,
+) -> dict[str, Any]:
+    """Lit le champion actuel et indique si sa métrique est comparable à celle du challenger.
+
+    Retourne ``{"version", "metric_value", "comparison"}`` où ``comparison`` vaut :
+    ``compared`` (comparaison applicable), ``no_champion``, ``metric_unavailable``,
+    ``metric_mismatch`` (champion promu sur une autre métrique), ``dataset_mismatch``
+    (champion entraîné sur un autre jeu de données, scores non comparables) ou ``error``
+    (lecture MLflow impossible). Hors ``compared``, seule la règle du seuil s'applique.
+    """
+    info: dict[str, Any] = {"version": None, "metric_value": None, "comparison": "no_champion"}
+    try:
+        mv = client.get_model_version_by_alias(name=model_name, alias=model_alias)
+    except Exception as exc:
+        no_champion_codes = {"RESOURCE_DOES_NOT_EXIST", "INVALID_PARAMETER_VALUE"}
+        if isinstance(exc, MlflowException) and exc.error_code in no_champion_codes:
+            return info  # Aucun modèle enregistré ou alias absent.
+        logger.warning("Lecture du champion @%s impossible : %s", model_alias, exc)
+        info["comparison"] = "error"
+        return info
+
+    info["version"] = str(mv.version)
+    try:
+        if not mv.run_id:
+            info["comparison"] = "metric_unavailable"
+            return info
+        champion_run = client.get_run(mv.run_id)
+        champion_params = champion_run.data.params
+        champion_metric = champion_params.get("metric_name")
+        if champion_metric is not None and champion_metric.strip() != metric_name:
+            info["comparison"] = "metric_mismatch"
+            return info
+        champion_dataset = champion_params.get("dataset_sha256")
+        if champion_dataset is not None and champion_dataset != dataset_sha256:
+            info["comparison"] = "dataset_mismatch"
+            return info
+        raw_value = champion_run.data.metrics.get(metric_name)
+        if raw_value is None or not math.isfinite(float(raw_value)):
+            info["comparison"] = "metric_unavailable"
+            return info
+        info["metric_value"] = float(raw_value)
+        info["comparison"] = "compared"
+    except Exception as exc:
+        logger.warning(
+            "Lecture du run du champion @%s v%s impossible, règle du seuil seule : %s",
+            model_alias,
+            info["version"],
+            exc,
+        )
+        info["comparison"] = "error"
+    return info
 
 
 def _pip_requirements() -> list[str]:
@@ -62,7 +132,13 @@ def validate_and_promote(
     metric_name: str,
     metric_threshold: float,
 ) -> dict[str, Any]:
-    """Logue l'expérience dans MLflow et promeut vers @alias uniquement si validée."""
+    """Logue l'expérience dans MLflow et promeut vers @alias uniquement si validée.
+
+    Promotion si (1) la métrique passe le seuil ET (2) elle est au moins aussi bonne que
+    celle du @champion actuel (même métrique, même jeu de données). Sans champion
+    comparable, seule la règle du seuil s'applique. Un refus est tracé avec
+    ``rejection_reason`` (``below_threshold`` ou ``below_champion``).
+    """
     tracking_uri = settings.mlflow_tracking_uri
     if not tracking_uri or not tracking_uri.strip():
         raise APIError(
@@ -79,11 +155,36 @@ def validate_and_promote(
         )
 
     metric_value = float(training_result.metrics[normalized_metric])
-    promoted = evaluate_promotion_decision(normalized_metric, metric_value, metric_threshold)
+    passes_threshold = evaluate_promotion_decision(
+        normalized_metric, metric_value, metric_threshold
+    )
 
     try:
         mlflow.set_tracking_uri(tracking_uri)
         client = MlflowClient(tracking_uri=tracking_uri)
+
+        # Règle challenger vs champion : le seuil est nécessaire mais pas suffisant,
+        # le challenger doit aussi être au moins aussi bon que le @champion actuel.
+        champion = _read_champion(
+            client,
+            model_name=settings.mlflow_model_name,
+            model_alias=settings.mlflow_model_alias,
+            metric_name=normalized_metric,
+            dataset_sha256=dataset_sha256,
+        )
+        champion_version: str | None = champion["version"]
+        champion_metric_value: float | None = champion["metric_value"]
+        champion_comparison: str = champion["comparison"]
+
+        rejection_reason: str | None = None
+        if not passes_threshold:
+            rejection_reason = REJECTION_BELOW_THRESHOLD
+        elif champion_metric_value is not None and not evaluate_champion_comparison(
+            normalized_metric, metric_value, champion_metric_value
+        ):
+            rejection_reason = REJECTION_BELOW_CHAMPION
+        promoted = rejection_reason is None
+
         experiment = client.get_experiment_by_name(settings.mlflow_experiment_name)
         if experiment is None:
             exp_id = client.create_experiment(settings.mlflow_experiment_name)
@@ -105,6 +206,8 @@ def validate_and_promote(
             "rows_raw": cleaning_stats["rows_raw"],
             "rows_clean": cleaning_stats["rows_clean"],
             "rows_dropped": cleaning_stats["rows_dropped"],
+            "champion_version": champion_version or "none",
+            "champion_comparison": champion_comparison,
         }
         for key, val in training_result.hyperparameters.items():
             params[f"hyperparam_{key}"] = json.dumps(val, ensure_ascii=False, default=str)[:250]
@@ -112,6 +215,8 @@ def validate_and_promote(
         mlflow_metrics = {k: float(v) for k, v in training_result.metrics.items()}
         mlflow_metrics["metric_threshold"] = float(metric_threshold)
         mlflow_metrics["promoted"] = 1.0 if promoted else 0.0
+        if champion_metric_value is not None:
+            mlflow_metrics["champion_metric_value"] = champion_metric_value
 
         with mlflow.start_run(
             experiment_id=exp_id,
@@ -126,6 +231,9 @@ def validate_and_promote(
                     "eve_promoted": str(promoted).lower(),
                     "eve_dataset": dataset_path.name,
                     "eve_dataset_sha256": dataset_sha256,
+                    "eve_champion_version": champion_version or "none",
+                    "eve_champion_comparison": champion_comparison,
+                    "eve_rejection_reason": rejection_reason or "none",
                 }
             )
             mlflow.log_params(params)
@@ -151,6 +259,10 @@ def validate_and_promote(
                         "metric_value": metric_value,
                         "threshold": float(metric_threshold),
                         "promoted": promoted,
+                        "rejection_reason": rejection_reason,
+                        "champion_version": champion_version,
+                        "champion_metric_value": champion_metric_value,
+                        "champion_comparison": champion_comparison,
                     },
                 },
                 "training_summary.json",
@@ -170,29 +282,35 @@ def validate_and_promote(
                 )
                 active_model_version: str | None = registered_version
                 logger.info(
-                    "[3/3 Validation] PROMU : %s (%s=%.4f >= %.4f) -> %s@%s v%s (run=%s)",
+                    "[3/3 Validation] PROMU : %s (%s=%.4f, seuil=%.4f, champion v%s=%s, %s) "
+                    "-> %s@%s v%s (run=%s)",
                     training_result.model_id,
                     normalized_metric,
                     metric_value,
                     metric_threshold,
+                    champion_version or "aucune",
+                    "n/a" if champion_metric_value is None else f"{champion_metric_value:.4f}",
+                    champion_comparison,
                     settings.mlflow_model_name,
                     settings.mlflow_model_alias,
                     registered_version,
                     run_id,
                 )
             else:
-                active_model_version = _current_active_version(
+                active_model_version = champion_version or _current_active_version(
                     client,
                     settings.mlflow_model_name,
                     settings.mlflow_model_alias,
                 )
                 logger.warning(
-                    "[3/3 Validation] REFUSÉ : %s (%s=%.4f, seuil=%.4f). "
+                    "[3/3 Validation] REFUSÉ (%s) : %s (%s=%.4f, seuil=%.4f, champion=%s). "
                     "Modèle actif @%s inchangé (v%s, run=%s).",
+                    rejection_reason,
                     training_result.model_id,
                     normalized_metric,
                     metric_value,
                     metric_threshold,
+                    "n/a" if champion_metric_value is None else f"{champion_metric_value:.4f}",
                     settings.mlflow_model_alias,
                     active_model_version or "aucune",
                     run_id,
@@ -220,4 +338,8 @@ def validate_and_promote(
         "registered_version": registered_version,
         "active_model_version": active_model_version,
         "model_alias": settings.mlflow_model_alias,
+        "rejection_reason": rejection_reason,
+        "champion_version": champion_version,
+        "champion_metric_value": champion_metric_value,
+        "champion_comparison": champion_comparison,
     }
