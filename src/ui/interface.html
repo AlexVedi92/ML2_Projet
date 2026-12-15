@@ -161,12 +161,12 @@
             </div>
           </div>
 
-          <!-- 1. Identifiants & Cible de référence -->
+          <!-- 1. Identifiants -->
           <div class="surface-subcard rounded-xl p-4 space-y-3.5">
             <h3 class="text-xs font-semibold uppercase tracking-wider text-sky-300 border-b border-slate-800 pb-2">
-              1. Identifiants &amp; Classe d'habitabilité
+              1. Identifiants
             </h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div class="flex flex-col justify-between">
                 <label for="planete_nom" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Nom de la planète <span class="text-sky-400">*</span>
@@ -181,18 +181,6 @@
                 </label>
                 <input id="etoile_nom" type="text" value="Proxima Cen" required placeholder="Ex. Kepler-442"
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm" />
-              </div>
-
-              <div class="flex flex-col justify-between min-w-0 sm:col-span-2 lg:col-span-1">
-                <label for="habitabilite_classe" class="block text-xs font-medium text-slate-300 mb-1.5">
-                  Classe HWC (référence optionnelle, ignorée par le modèle)
-                </label>
-                <select id="habitabilite_classe" class="w-full rounded-xl px-3.5 py-2.5 text-sm">
-                  <option value="" selected>Non renseigné (à prédire)</option>
-                  <option value="0">0 — Non retenue HWC</option>
-                  <option value="1">1 — Candidate prudente</option>
-                  <option value="2">2 — Candidate optimiste</option>
-                </select>
               </div>
             </div>
           </div>
@@ -222,42 +210,6 @@
               </div>
 
               <div class="flex flex-col justify-between">
-                <label for="planete_densite_terre" class="block text-xs font-medium text-slate-300 mb-1.5">
-                  Densité (ρ⊕)
-                </label>
-                <input id="planete_densite_terre" type="number" step="any" min="0.0001" max="1000" value="0.98" placeholder="Optionnel"
-                  onblur="formatNumericInput(this)"
-                  class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
-              </div>
-
-              <div class="flex flex-col justify-between">
-                <label for="planete_gravite_terre" class="block text-xs font-medium text-slate-300 mb-1.5">
-                  Gravité (g⊕)
-                </label>
-                <input id="planete_gravite_terre" type="number" step="any" min="0.0001" max="1000" value="1.01" placeholder="Optionnel"
-                  onblur="formatNumericInput(this)"
-                  class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
-              </div>
-
-              <div class="flex flex-col justify-between">
-                <label for="planete_vitesse_liberation_terre" class="block text-xs font-medium text-slate-300 mb-1.5">
-                  Vitesse de libération (v_esc,⊕)
-                </label>
-                <input id="planete_vitesse_liberation_terre" type="number" step="any" min="0.0001" max="200" value="1.02" placeholder="Optionnel"
-                  onblur="formatNumericInput(this)"
-                  class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
-              </div>
-
-              <div class="flex flex-col justify-between">
-                <label for="planete_periode_jours" class="block text-xs font-medium text-slate-300 mb-1.5">
-                  Période orbitale (jours)
-                </label>
-                <input id="planete_periode_jours" type="number" step="any" min="0.0001" value="11.19" placeholder="Optionnel"
-                  onblur="formatNumericInput(this)"
-                  class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
-              </div>
-
-              <div class="flex flex-col justify-between">
                 <label for="planete_demi_grand_axe_ua" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Demi-grand axe (UA)
                 </label>
@@ -275,20 +227,11 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <div class="flex flex-col justify-between">
+              <div class="flex flex-col justify-between sm:col-span-2 xl:col-span-1">
                 <label for="planete_flux_recu_terre" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Flux reçu <span class="text-sky-400">*</span> (S⊕)
                 </label>
                 <input id="planete_flux_recu_terre" type="number" step="any" min="0.000001" max="1000000" value="0.68" required
-                  onblur="formatNumericInput(this)"
-                  class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
-              </div>
-
-              <div class="flex flex-col justify-between">
-                <label for="planete_temp_equilibre_k" class="block text-xs font-medium text-slate-300 mb-1.5">
-                  Température d'équilibre (K)
-                </label>
-                <input id="planete_temp_equilibre_k" type="number" step="any" min="0.01" max="10000" value="231.18" placeholder="Optionnel"
                   onblur="formatNumericInput(this)"
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
@@ -376,33 +319,13 @@
             </div>
           </div>
 
-          <!-- 4. Découverte, provenance & indicateurs de bornes -->
+          <!-- 4. Provenance de la masse & indicateurs de bornes -->
           <div class="surface-subcard rounded-xl p-4 space-y-3.5">
             <h3 class="text-xs font-semibold uppercase tracking-wider text-sky-300 border-b border-slate-800 pb-2">
-              4. Détection, provenance &amp; indicateurs de bornes
+              4. Provenance &amp; indicateurs de bornes
             </h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div class="flex flex-col justify-between min-w-0">
-                <label for="methode_detection" class="block text-xs font-medium text-slate-300 mb-1.5">
-                  Méthode de détection
-                </label>
-                <select id="methode_detection" class="w-full rounded-xl px-3.5 py-2.5 text-sm">
-                  <option value="">Non renseigné</option>
-                  <option value="Transit">Transit</option>
-                  <option value="Radial Velocity" selected>Radial Velocity (Vitesse radiale)</option>
-                  <option value="Microlensing">Microlensing (Microlentille)</option>
-                  <option value="Imaging">Imaging (Imagerie directe)</option>
-                  <option value="Transit Timing Variations">Transit Timing Variations (TTV)</option>
-                  <option value="Eclipse Timing Variations">Eclipse Timing Variations</option>
-                  <option value="Orbital Brightness Modulation">Orbital Brightness Modulation</option>
-                  <option value="Pulsar Timing">Pulsar Timing</option>
-                  <option value="Astrometry">Astrometry (Astrométrie)</option>
-                  <option value="Pulsation Timing Variations">Pulsation Timing Variations</option>
-                  <option value="Disk Kinematics">Disk Kinematics</option>
-                </select>
-              </div>
-
-              <div class="flex flex-col justify-between min-w-0 sm:col-span-1 lg:col-span-2">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+              <div class="flex flex-col justify-between min-w-0 sm:col-span-2 lg:col-span-3 xl:col-span-2">
                 <label for="masse_origine" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Origine de la masse
                 </label>
@@ -1235,17 +1158,11 @@
     const DATA_DICTIONARY_COLUMNS = [
       { key: "planete_nom",                      rawKey: "P_NAME",               label: "Nom de la planète",                type: "str" },
       { key: "etoile_nom",                       rawKey: "S_NAME",               label: "Étoile hôte",                      type: "str" },
-      { key: "habitabilite_classe",              rawKey: "P_HABITABLE",          label: "Classe HWC",                       type: "int_cat" },
       { key: "planete_rayon_terre",              rawKey: "P_RADIUS",             label: "Rayon (R⊕)",                       type: "num" },
       { key: "planete_masse_terre",              rawKey: "P_MASS",               label: "Masse (M⊕)",                       type: "num" },
-      { key: "planete_densite_terre",            rawKey: "P_DENSITY",            label: "Densité (ρ⊕)",                     type: "num" },
-      { key: "planete_gravite_terre",            rawKey: "P_GRAVITY",            label: "Gravité (g⊕)",                     type: "num" },
-      { key: "planete_vitesse_liberation_terre", rawKey: "P_ESCAPE",             label: "Vitesse de libération (v_esc,⊕)",  type: "num" },
-      { key: "planete_periode_jours",            rawKey: "P_PERIOD",             label: "Période orbitale (jours)",         type: "num" },
       { key: "planete_demi_grand_axe_ua",        rawKey: "P_SEMI_MAJOR_AXIS",    label: "Demi-grand axe (UA)",              type: "num" },
       { key: "planete_excentricite",             rawKey: "P_ECCENTRICITY",       label: "Excentricité",                     type: "num" },
       { key: "planete_flux_recu_terre",          rawKey: "P_FLUX",               label: "Flux reçu (S⊕)",                   type: "num" },
-      { key: "planete_temp_equilibre_k",         rawKey: "P_TEMP_EQUIL",         label: "Température d'équilibre (K)",      type: "num" },
       { key: "etoile_masse_soleil",              rawKey: "S_MASS",               label: "Masse stellaire (M☉)",             type: "num" },
       { key: "etoile_rayon_soleil",              rawKey: "S_RADIUS",             label: "Rayon stellaire (R☉)",             type: "num" },
       { key: "etoile_temperature_k",             rawKey: "S_TEMPERATURE",        label: "Température stellaire (K)",        type: "num" },
@@ -1253,7 +1170,6 @@
       { key: "etoile_metallicite_dex",           rawKey: "S_METALLICITY",        label: "Métallicité (dex)",                type: "num" },
       { key: "etoile_age_gyr",                   rawKey: "S_AGE",                label: "Âge stellaire (Gyr)",              type: "num" },
       { key: "etoile_type_spectral",             rawKey: "S_TYPE_TEMP",          label: "Type spectral",                    type: "cat" },
-      { key: "methode_detection",                rawKey: "P_DETECTION",          label: "Méthode de détection",             type: "cat" },
       { key: "masse_origine",                    rawKey: "P_MASS_ORIGIN",        label: "Origine de la masse",              type: "cat" },
       { key: "masse_est_une_borne",              rawKey: "P_MASS_LIMIT",         label: "Borne sur la masse",               type: "binary" },
       { key: "excentricite_est_une_borne",       rawKey: "P_ECCENTRICITY_LIMIT", label: "Borne sur l'excentricité",         type: "binary" },
@@ -1271,17 +1187,11 @@
       terre: {
         planete_nom: "Terre",
         etoile_nom: "Soleil",
-        habitabilite_classe: "",
         planete_rayon_terre: 1.00,
         planete_masse_terre: 1.00,
-        planete_densite_terre: 1.00,
-        planete_gravite_terre: 1.00,
-        planete_vitesse_liberation_terre: 1.00,
-        planete_periode_jours: 365.25,
         planete_demi_grand_axe_ua: 1.00,
         planete_excentricite: 0.02,
         planete_flux_recu_terre: 1.00,
-        planete_temp_equilibre_k: 255.00,
         etoile_masse_soleil: 1.00,
         etoile_rayon_soleil: 1.00,
         etoile_temperature_k: 5778.00,
@@ -1289,7 +1199,6 @@
         etoile_metallicite_dex: 0.00,
         etoile_age_gyr: 4.60,
         etoile_type_spectral: "G",
-        methode_detection: "Transit",
         masse_origine: "mesuree",
         masse_est_une_borne: "0",
         excentricite_est_une_borne: "0",
@@ -1298,17 +1207,11 @@
       proxima_cen_b: {
         planete_nom: "Proxima Cen b",
         etoile_nom: "Proxima Cen",
-        habitabilite_classe: "",
         planete_rayon_terre: 1.03,
         planete_masse_terre: 1.07,
-        planete_densite_terre: 0.98,
-        planete_gravite_terre: 1.01,
-        planete_vitesse_liberation_terre: 1.02,
-        planete_periode_jours: 11.19,
         planete_demi_grand_axe_ua: 0.05,
         planete_excentricite: 0.02,
         planete_flux_recu_terre: 0.68,
-        planete_temp_equilibre_k: 231.18,
         etoile_masse_soleil: 0.12,
         etoile_rayon_soleil: 0.14,
         etoile_temperature_k: 2900.00,
@@ -1316,7 +1219,6 @@
         etoile_metallicite_dex: "",
         etoile_age_gyr: "",
         etoile_type_spectral: "M",
-        methode_detection: "Radial Velocity",
         masse_origine: "minimale_msini",
         masse_est_une_borne: "0",
         excentricite_est_une_borne: "0",
@@ -1325,17 +1227,11 @@
       kepler_186_f: {
         planete_nom: "Kepler-186 f",
         etoile_nom: "Kepler-186",
-        habitabilite_classe: "",
         planete_rayon_terre: 1.17,
         planete_masse_terre: 1.71,
-        planete_densite_terre: 1.07,
-        planete_gravite_terre: 1.25,
-        planete_vitesse_liberation_terre: 1.21,
-        planete_periode_jours: 129.94,
         planete_demi_grand_axe_ua: 0.43,
         planete_excentricite: 0.04,
         planete_flux_recu_terre: 0.29,
-        planete_temp_equilibre_k: 187.64,
         etoile_masse_soleil: 0.54,
         etoile_rayon_soleil: 0.52,
         etoile_temperature_k: 3755.00,
@@ -1343,7 +1239,6 @@
         etoile_metallicite_dex: -0.26,
         etoile_age_gyr: 4.00,
         etoile_type_spectral: "M",
-        methode_detection: "Transit",
         masse_origine: "estimee_depuis_rayon",
         masse_est_une_borne: "0",
         excentricite_est_une_borne: "1",
@@ -1352,17 +1247,11 @@
       venus: {
         planete_nom: "Vénus",
         etoile_nom: "Soleil",
-        habitabilite_classe: "",
         planete_rayon_terre: 0.95,
         planete_masse_terre: 0.82,
-        planete_densite_terre: 0.95,
-        planete_gravite_terre: 0.90,
-        planete_vitesse_liberation_terre: 0.93,
-        planete_periode_jours: 224.70,
         planete_demi_grand_axe_ua: 0.72,
         planete_excentricite: 0.01,
         planete_flux_recu_terre: 1.91,
-        planete_temp_equilibre_k: 300.00,
         etoile_masse_soleil: 1.00,
         etoile_rayon_soleil: 1.00,
         etoile_temperature_k: 5778.00,
@@ -1370,7 +1259,6 @@
         etoile_metallicite_dex: 0.00,
         etoile_age_gyr: 4.60,
         etoile_type_spectral: "G",
-        methode_detection: "Transit",
         masse_origine: "mesuree",
         masse_est_une_borne: "0",
         excentricite_est_une_borne: "0",
@@ -2274,7 +2162,7 @@
       currentFileTableMeta = { mode: "formatted", fileName, sizeKb };
       document.getElementById("file-meta-text").textContent =
         `${rows.length} ligne(s) chargée(s) • ${sizeKb} Ko`;
-      document.getElementById("table-title").textContent = "Aperçu & résultats (25 colonnes du dictionnaire + prédiction)";
+      document.getElementById("table-title").textContent = `Aperçu & résultats (${DATA_DICTIONARY_COLUMNS.length} colonnes du dictionnaire + prédiction)`;
 
       const tableWrapper = document.getElementById("table-wrapper");
       const thead = document.getElementById("table-head");
