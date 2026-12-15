@@ -64,13 +64,10 @@ def _read_champion(
     info: dict[str, Any] = {"version": None, "metric_value": None, "comparison": "no_champion"}
     try:
         mv = client.get_model_version_by_alias(name=model_name, alias=model_alias)
-    except MlflowException as exc:
-        if exc.error_code in {"RESOURCE_DOES_NOT_EXIST", "INVALID_PARAMETER_VALUE"}:
-            return info  # Aucun modèle enregistré ou alias absent.
-        logger.warning("Lecture du champion @%s impossible : %s", model_alias, exc)
-        info["comparison"] = "error"
-        return info
     except Exception as exc:
+        no_champion_codes = {"RESOURCE_DOES_NOT_EXIST", "INVALID_PARAMETER_VALUE"}
+        if isinstance(exc, MlflowException) and exc.error_code in no_champion_codes:
+            return info  # Aucun modèle enregistré ou alias absent.
         logger.warning("Lecture du champion @%s impossible : %s", model_alias, exc)
         info["comparison"] = "error"
         return info
