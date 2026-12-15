@@ -275,3 +275,7 @@ Thumbs.db
 
 mlflow.db
 mlruns/
+
+# Fichiers d'exemple versionnés pour tester l'import de fichier de l'interface
+!ressources/exemples/*.csv
+!ressources/exemples/*.xlsx

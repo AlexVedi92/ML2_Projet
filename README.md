@@ -136,7 +136,11 @@ Depuis l'interface http://localhost:8000 (ou via `curl`) :
      -H "Content-Type: application/json" \
      -d '{"planete_nom":"Proxima Cen b","etoile_nom":"Proxima Cen","planete_rayon_terre":1.03,"planete_masse_terre":1.07,"planete_flux_recu_terre":0.68,"etoile_temperature_k":2900.0}'
    ```
-5. **Contrôler la persistance PostgreSQL** : ouvrir l'onglet **Historique (PostgreSQL)** dans l'interface ou appeler :
+5. **Exécuter une prédiction par lot (`POST /predict/file`)** : dans l'onglet **Import de fichier**, déposer [`ressources/exemples/exemple_import_predictions.csv`](ressources/exemples/exemple_import_predictions.csv) (ou sa variante `.xlsx`). Le fichier contient 30 planètes réelles et 10 candidates HWC (cf. [`ressources/exemples/README.md`](ressources/exemples/README.md)). Ou en ligne de commande :
+   ```bash
+   curl -X POST http://localhost:8000/predict/file -F "file=@ressources/exemples/exemple_import_predictions.csv"
+   ```
+6. **Contrôler la persistance PostgreSQL** : ouvrir l'onglet **Historique (PostgreSQL)** dans l'interface ou appeler :
    ```bash
    curl "http://localhost:8000/inferences?limit=10&offset=0"
    ```
