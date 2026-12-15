@@ -309,6 +309,90 @@ class TrainResponse(BaseModel):
     message: str
 
 
+class TrainingRunRecord(BaseModel):
+    """Résumé normalisé d'un run d'entraînement MLflow (API POST /train ou notebook 08)."""
+
+    run_id: str
+    run_name: str | None = None
+    experiment_id: str
+    experiment_name: str
+    status: str
+    source: str
+    run_kind: str | None = None
+    model_id: str | None = None
+    model_label: str | None = None
+    family: str | None = None
+    feature_set: str | None = None
+    transformation: str | None = None
+    dataset_name: str | None = None
+    started_at: datetime | None = None
+    ended_at: datetime | None = None
+    duration_s: float | None = None
+
+    promoted: bool | None = None
+    promotion_metric_name: str | None = None
+    promotion_metric_value: float | None = None
+    promotion_threshold: float | None = None
+    decision_threshold: float | None = None
+    registered_version: str | None = None
+    model_aliases: list[str] = Field(default_factory=list)
+    is_active_champion: bool = False
+
+    ap_cv: float | None = None
+    ap_cv_std: float | None = None
+    ap_oof: float | None = None
+    f1: float | None = None
+    roc_auc: float | None = None
+    precision: float | None = None
+    recall: float | None = None
+    test_ap: float | None = None
+    test_f1: float | None = None
+    test_roc_auc: float | None = None
+    test_precision: float | None = None
+    test_recall: float | None = None
+
+    metrics: dict[str, float] = Field(default_factory=dict)
+    params: dict[str, str] = Field(default_factory=dict)
+    hyperparameters: dict[str, str] = Field(default_factory=dict)
+    tags: dict[str, str] = Field(default_factory=dict)
+
+
+class ModelHistorySummary(BaseModel):
+    """Synthèse agrégée des entraînements par variante de modèle."""
+
+    model_id: str
+    model_label: str | None = None
+    family: str | None = None
+    feature_set: str | None = None
+    runs_count: int
+    promoted_count: int
+    best_ap_cv: float | None = None
+    best_test_ap: float | None = None
+    best_f1: float | None = None
+    latest_run_at: datetime | None = None
+    latest_run_id: str | None = None
+    has_active_champion: bool = False
+
+
+class TrainingHistoryResponse(BaseModel):
+    """Réponse JSON de GET /train/history."""
+
+    total: int
+    total_all_runs: int
+    limit: int
+    offset: int
+    active_model_name: str
+    active_model_alias: str
+    active_model_version: str | None = None
+    active_run_id: str | None = None
+    experiments: list[str] = Field(default_factory=list)
+    available_models: list[str] = Field(default_factory=list)
+    available_families: list[str] = Field(default_factory=list)
+    available_sources: list[str] = Field(default_factory=list)
+    models_summary: list[ModelHistorySummary] = Field(default_factory=list)
+    items: list[TrainingRunRecord] = Field(default_factory=list)
+
+
 class HealthServices(BaseModel):
     api: Literal["ok"]
     database: Literal["ok", "unavailable", "not_configured"]

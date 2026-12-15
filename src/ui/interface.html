@@ -37,8 +37,8 @@
   </div>
 
   <!-- Conteneur Principal Centré -->
-  <main class="relative z-10 min-h-screen w-full flex flex-col items-center justify-center p-4 sm:p-6 lg:p-10">
-    <div class="w-full max-w-6xl surface-panel rounded-2xl overflow-hidden">
+  <main class="relative z-10 min-h-screen w-full flex flex-col items-center justify-start px-3 py-4 sm:px-5 sm:py-6 lg:px-8 lg:py-8">
+    <div class="w-full max-w-[1440px] surface-panel rounded-2xl overflow-hidden">
 
       <!-- En-tête -->
       <header class="p-5 sm:p-7 border-b border-slate-800/80 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -58,20 +58,20 @@
 
         <!-- Statut live de l'API, DB, MLflow, modèle actif + URL API -->
         <div class="flex flex-col items-start lg:items-end gap-2">
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="flex flex-wrap items-center lg:justify-end gap-2">
             <button id="btn-toggle-3d" type="button" onclick="toggleScene3D()"
-              class="inline-flex items-center gap-1.5 rounded-full bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 px-3 py-1 text-xs font-medium text-sky-300 transition cursor-pointer">
-              <span id="dot-3d" class="h-2 w-2 rounded-full bg-sky-400"></span>
+              class="inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 px-3 text-xs font-medium text-sky-300 transition cursor-pointer">
+              <span id="dot-3d" class="h-2 w-2 rounded-full bg-sky-400 shrink-0"></span>
               Fond 3D : Actif
             </button>
-            <span id="api-status-badge" class="inline-flex items-center gap-2 rounded-full bg-slate-800/90 border border-slate-700 px-3 py-1 text-xs font-medium text-slate-300">
-              <span class="h-2 w-2 rounded-full bg-amber-400"></span>
+            <span id="api-status-badge" class="inline-flex h-7 items-center gap-2 whitespace-nowrap rounded-full bg-slate-800/90 border border-slate-700 px-3 text-xs font-medium text-slate-300">
+              <span class="h-2 w-2 rounded-full bg-amber-400 shrink-0"></span>
               Vérification de l'API...
             </span>
           </div>
 
           <!-- Pastilles dépendances + modèle actif -->
-          <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+          <div class="flex flex-wrap items-center lg:justify-end gap-1.5 text-[11px]">
             <span id="pill-db" class="rounded-md bg-slate-900/90 border border-slate-800 px-2 py-0.5 text-slate-400">
               PostgreSQL : —
             </span>
@@ -83,41 +83,45 @@
             </span>
           </div>
 
-          <div class="flex items-center gap-1.5">
-            <label for="api-url-input" class="text-[11px] text-slate-400">URL API :</label>
+          <div class="flex flex-wrap items-center lg:justify-end gap-1.5">
+            <label for="api-url-input" class="text-[11px] text-slate-400 whitespace-nowrap">URL API :</label>
             <input id="api-url-input" type="url" value="http://localhost:8000"
               onchange="checkApiHealth()"
-              class="rounded-lg px-2 py-0.5 text-[11px] font-mono w-44 sm:w-52" />
+              class="h-7 rounded-lg px-2.5 text-[11px] font-mono w-48 sm:w-56" />
             <button type="button" onclick="checkApiHealth()" title="Actualiser le statut API"
-              class="rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-2 py-0.5 text-[11px] text-slate-200 transition cursor-pointer">
+              class="h-7 inline-flex items-center justify-center rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-2.5 text-xs text-slate-200 transition cursor-pointer">
               ↻
             </button>
             <a id="link-docs" href="http://localhost:8000/docs" target="_blank" rel="noreferrer"
-              class="rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-2 py-0.5 text-[11px] text-sky-300 transition">
+              class="h-7 inline-flex items-center justify-center rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-2.5 text-[11px] font-medium text-sky-300 transition">
               Swagger
             </a>
           </div>
         </div>
       </header>
 
-      <!-- Barre de sélection des 4 onglets -->
+      <!-- Barre de sélection des 5 onglets -->
       <div class="px-5 sm:px-7 pt-5">
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 rounded-xl bg-slate-950/90 p-1.5 border border-slate-800">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 rounded-xl bg-slate-950/90 p-1.5 border border-slate-800">
           <button id="tab-manual" type="button" onclick="switchMode('manual')"
-            class="rounded-lg py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all bg-sky-500 text-slate-950 shadow cursor-pointer">
+            class="flex items-center justify-center text-center leading-tight rounded-lg py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all bg-sky-500 text-slate-950 shadow cursor-pointer">
             Saisie manuelle (1 planète)
           </button>
           <button id="tab-file" type="button" onclick="switchMode('file')"
-            class="rounded-lg py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white cursor-pointer">
+            class="flex items-center justify-center text-center leading-tight rounded-lg py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white cursor-pointer">
             Import de fichier (CSV / XLSX / Parquet)
           </button>
           <button id="tab-history" type="button" onclick="switchMode('history')"
-            class="rounded-lg py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white cursor-pointer">
-            Historique (PostgreSQL)
+            class="flex items-center justify-center text-center leading-tight rounded-lg py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white cursor-pointer">
+            Inférences (PostgreSQL)
           </button>
           <button id="tab-train" type="button" onclick="switchMode('train')"
-            class="rounded-lg py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white cursor-pointer">
+            class="flex items-center justify-center text-center leading-tight rounded-lg py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white cursor-pointer">
             Entraînement (MLflow)
+          </button>
+          <button id="tab-training-history" type="button" onclick="switchMode('training-history')"
+            class="col-span-2 sm:col-span-1 flex items-center justify-center text-center leading-tight rounded-lg py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white cursor-pointer">
+            Historique modèles (MLflow)
           </button>
         </div>
       </div>
@@ -162,7 +166,7 @@
               1. Identifiants &amp; Classe d'habitabilité
             </h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div>
+              <div class="flex flex-col justify-between">
                 <label for="planete_nom" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Nom de la planète <span class="text-sky-400">*</span>
                 </label>
@@ -170,7 +174,7 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm" />
               </div>
 
-              <div>
+              <div class="flex flex-col justify-between">
                 <label for="etoile_nom" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Étoile hôte <span class="text-sky-400">*</span>
                 </label>
@@ -178,7 +182,7 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm" />
               </div>
 
-              <div class="sm:col-span-2 lg:col-span-1">
+              <div class="flex flex-col justify-between min-w-0 sm:col-span-2 lg:col-span-1">
                 <label for="habitabilite_classe" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Classe HWC (référence optionnelle, ignorée par le modèle)
                 </label>
@@ -197,8 +201,8 @@
             <h3 class="text-xs font-semibold uppercase tracking-wider text-sky-300 border-b border-slate-800 pb-2">
               2. Paramètres physiques &amp; orbitaux de la planète
             </h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+              <div class="flex flex-col justify-between">
                 <label for="planete_rayon_terre" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Rayon <span class="text-sky-400">*</span> (R⊕)
                 </label>
@@ -207,7 +211,7 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <div>
+              <div class="flex flex-col justify-between">
                 <label for="planete_masse_terre" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Masse <span class="text-sky-400">*</span> (M⊕)
                 </label>
@@ -216,7 +220,7 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <div>
+              <div class="flex flex-col justify-between">
                 <label for="planete_densite_terre" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Densité (ρ⊕)
                 </label>
@@ -225,7 +229,7 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <div>
+              <div class="flex flex-col justify-between">
                 <label for="planete_gravite_terre" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Gravité (g⊕)
                 </label>
@@ -234,7 +238,7 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <div>
+              <div class="flex flex-col justify-between">
                 <label for="planete_vitesse_liberation_terre" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Vitesse de libération (v_esc,⊕)
                 </label>
@@ -243,7 +247,7 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <div>
+              <div class="flex flex-col justify-between">
                 <label for="planete_periode_jours" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Période orbitale (jours)
                 </label>
@@ -252,7 +256,7 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <div>
+              <div class="flex flex-col justify-between">
                 <label for="planete_demi_grand_axe_ua" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Demi-grand axe (UA)
                 </label>
@@ -261,7 +265,7 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <div>
+              <div class="flex flex-col justify-between">
                 <label for="planete_excentricite" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Excentricité
                 </label>
@@ -270,7 +274,7 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <div>
+              <div class="flex flex-col justify-between">
                 <label for="planete_flux_recu_terre" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Flux reçu <span class="text-sky-400">*</span> (S⊕)
                 </label>
@@ -279,7 +283,7 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <div>
+              <div class="flex flex-col justify-between">
                 <label for="planete_temp_equilibre_k" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Température d'équilibre (K)
                 </label>
@@ -296,7 +300,7 @@
               3. Paramètres de l'étoile hôte
             </h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div>
+              <div class="flex flex-col justify-between">
                 <label for="etoile_masse_soleil" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Masse stellaire (M☉)
                 </label>
@@ -305,7 +309,7 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <div>
+              <div class="flex flex-col justify-between">
                 <label for="etoile_rayon_soleil" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Rayon stellaire (R☉)
                 </label>
@@ -314,7 +318,7 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <div>
+              <div class="flex flex-col justify-between">
                 <label for="etoile_temperature_k" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Température stellaire <span class="text-sky-400">*</span> (K)
                 </label>
@@ -323,7 +327,7 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <div>
+              <div class="flex flex-col justify-between">
                 <label for="etoile_luminosite_soleil" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Luminosité stellaire (L☉)
                 </label>
@@ -332,7 +336,7 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <div>
+              <div class="flex flex-col justify-between">
                 <label for="etoile_metallicite_dex" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Métallicité (dex)
                 </label>
@@ -341,7 +345,7 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <div>
+              <div class="flex flex-col justify-between">
                 <label for="etoile_age_gyr" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Âge stellaire (Gyr)
                 </label>
@@ -350,7 +354,7 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <div class="sm:col-span-2 lg:col-span-3">
+              <div class="flex flex-col justify-between sm:col-span-2 lg:col-span-3">
                 <label for="etoile_type_spectral" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Type spectral
                 </label>
@@ -377,7 +381,7 @@
               4. Détection, provenance &amp; indicateurs de bornes
             </h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div>
+              <div class="flex flex-col justify-between min-w-0">
                 <label for="methode_detection" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Méthode de détection
                 </label>
@@ -397,7 +401,7 @@
                 </select>
               </div>
 
-              <div class="sm:col-span-2">
+              <div class="flex flex-col justify-between min-w-0 sm:col-span-1 lg:col-span-2">
                 <label for="masse_origine" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Origine de la masse
                 </label>
@@ -410,7 +414,7 @@
                 </select>
               </div>
 
-              <div>
+              <div class="flex flex-col justify-between">
                 <label for="masse_est_une_borne" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Borne sur la masse
                 </label>
@@ -421,7 +425,7 @@
                 </select>
               </div>
 
-              <div>
+              <div class="flex flex-col justify-between">
                 <label for="excentricite_est_une_borne" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Borne sur l'excentricité
                 </label>
@@ -432,7 +436,7 @@
                 </select>
               </div>
 
-              <div>
+              <div class="flex flex-col justify-between sm:col-span-2 lg:col-span-1">
                 <label for="age_est_une_borne" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Borne sur l'âge stellaire
                 </label>
@@ -497,15 +501,22 @@
 
           <!-- Tableau d'aperçu / résultats -->
           <div id="table-wrapper" class="hidden surface-subcard rounded-xl overflow-hidden">
-            <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+            <div class="px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
               <span id="table-title" class="text-xs font-semibold uppercase tracking-wider text-slate-400">
                 Résultats &amp; aperçu des données
               </span>
-              <span id="table-count" class="text-xs text-slate-400">0 ligne</span>
+              <div class="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                <span id="table-sort-status" class="hidden inline-flex items-center gap-1.5 rounded-md bg-sky-500/15 border border-sky-400/30 px-2 py-0.5 text-[11px] text-sky-300"></span>
+                <button id="btn-reset-file-sort" type="button" onclick="resetFileTableSort()"
+                  class="hidden rounded-md bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-2 py-0.5 text-[11px] text-slate-200 transition cursor-pointer">
+                  Réinitialiser le tri
+                </button>
+                <span id="table-count">0 ligne</span>
+              </div>
             </div>
-            <div class="overflow-x-auto max-h-96">
+            <div class="overflow-x-auto max-h-[30rem]">
               <table class="w-full text-left border-collapse text-xs whitespace-nowrap">
-                <thead id="table-head" class="bg-slate-900/95 text-slate-300 sticky top-0"></thead>
+                <thead id="table-head" class="bg-slate-900/95 backdrop-blur text-slate-300 sticky top-0 z-10"></thead>
                 <tbody id="table-body" class="divide-y divide-slate-800/70 text-slate-200 font-mono"></tbody>
               </table>
             </div>
@@ -525,7 +536,7 @@
                 Chargement de l'historique depuis GET /inferences...
               </p>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <button id="btn-history-prev" type="button" onclick="changeHistoryPage(-1)" disabled
                 class="rounded-lg bg-slate-800/90 hover:bg-slate-700 disabled:opacity-40 border border-slate-700 px-3 py-1.5 text-xs text-slate-200 transition cursor-pointer">
                 ← Précédent
@@ -544,20 +555,21 @@
           <div id="history-error" class="hidden rounded-xl bg-rose-950/50 border border-rose-500/40 px-4 py-3 text-xs text-rose-200"></div>
 
           <div class="surface-subcard rounded-xl overflow-hidden">
-            <div class="overflow-x-auto max-h-96">
+            <div class="px-4 py-2.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                Inférences de la page courante (cliquez sur une colonne pour trier)
+              </span>
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="history-sort-status" class="hidden inline-flex items-center gap-1.5 rounded-md bg-sky-500/15 border border-sky-400/30 px-2 py-0.5 text-[11px] text-sky-300"></span>
+                <button id="btn-reset-history-sort" type="button" onclick="resetHistoryTableSort()"
+                  class="hidden rounded-md bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-2 py-0.5 text-[11px] text-slate-200 transition cursor-pointer">
+                  Réinitialiser le tri
+                </button>
+              </div>
+            </div>
+            <div class="overflow-x-auto max-h-[30rem]">
               <table class="w-full text-left border-collapse text-xs whitespace-nowrap">
-                <thead class="bg-slate-900/95 text-slate-300 sticky top-0">
-                  <tr>
-                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800">Horodatage</th>
-                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800">Planète</th>
-                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800">Prédiction</th>
-                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800 text-right">Probabilité</th>
-                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800">Modèle</th>
-                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800">Statut</th>
-                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800 text-right">Latence</th>
-                    <th class="py-2.5 px-3 font-semibold border-b border-slate-800">ID inférence</th>
-                  </tr>
-                </thead>
+                <thead id="history-head" class="bg-slate-900/95 backdrop-blur text-slate-300 sticky top-0 z-10"></thead>
                 <tbody id="history-body" class="divide-y divide-slate-800/70 text-slate-200 font-mono">
                   <tr>
                     <td colspan="8" class="py-6 px-4 text-center text-slate-400 font-sans">
@@ -584,8 +596,8 @@
               </span>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4">
+              <div class="flex flex-col justify-between min-w-0 lg:col-span-3">
                 <label for="train-dataset" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Jeu de données (dans TRAINING_DATA_DIR)
                 </label>
@@ -593,7 +605,7 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <div>
+              <div class="flex flex-col justify-between min-w-0 lg:col-span-5">
                 <label for="train-model-id" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Variante du catalogue (model_id)
                 </label>
@@ -609,7 +621,7 @@
                 </select>
               </div>
 
-              <div>
+              <div class="flex flex-col justify-between min-w-0 lg:col-span-2">
                 <label for="train-threshold" class="block text-xs font-medium text-slate-300 mb-1.5">
                   Seuil de promotion (AP CV)
                 </label>
@@ -617,21 +629,21 @@
                   class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
 
-              <div>
+              <div class="flex flex-col justify-between min-w-0 lg:col-span-2">
                 <label for="train-api-key" class="block text-xs font-medium text-slate-300 mb-1.5">
                   X-API-Key (si configurée)
                 </label>
                 <input id="train-api-key" type="password" value="" placeholder="Optionnel"
-                  class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono bg-[#0b1120] border border-[#334155] text-slate-100" />
+                  class="w-full rounded-xl px-3.5 py-2.5 text-sm font-mono" />
               </div>
             </div>
 
-            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
               <p class="text-[11px] text-slate-400">
                 Astuce démo : lancez <code class="text-slate-200">rf</code> (seuil <code class="text-slate-200">0.85</code>) pour promouvoir, puis <code class="text-slate-200">dummy</code> pour vérifier que le modèle actif reste inchangé.
               </p>
               <button id="btn-submit-train" type="submit"
-                class="rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold px-5 py-2.5 text-sm shadow-lg shadow-sky-500/20 transition cursor-pointer">
+                class="w-full sm:w-auto shrink-0 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold px-5 py-2.5 text-sm shadow-lg shadow-sky-500/20 transition cursor-pointer">
                 Lancer POST /train
               </button>
             </div>
@@ -641,26 +653,26 @@
           <div id="train-result-card" class="hidden surface-subcard rounded-xl p-4 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
               <div class="flex items-center gap-2.5">
-                <span id="train-status-badge" class="rounded-full px-3 py-1 text-xs font-bold uppercase">—</span>
+                <span id="train-status-badge" class="shrink-0 rounded-full px-3 py-1 text-xs font-bold uppercase">—</span>
                 <span id="train-message" class="text-xs sm:text-sm text-slate-200">—</span>
               </div>
-              <span id="train-duration" class="text-xs font-mono text-slate-400">—</span>
+              <span id="train-duration" class="text-xs font-mono text-slate-400 shrink-0">—</span>
             </div>
 
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-              <div class="rounded-lg bg-slate-950/90 p-3 border border-slate-800">
+              <div class="flex flex-col justify-between rounded-lg bg-slate-950/90 p-3 border border-slate-800">
                 <span class="block text-[11px] text-slate-400">Métrique / Seuil</span>
                 <span id="train-metric-summary" class="mt-1 block font-mono font-bold text-white">—</span>
               </div>
-              <div class="rounded-lg bg-slate-950/90 p-3 border border-slate-800">
+              <div class="flex flex-col justify-between rounded-lg bg-slate-950/90 p-3 border border-slate-800">
                 <span class="block text-[11px] text-slate-400">Version enregistrée</span>
                 <span id="train-reg-version" class="mt-1 block font-mono font-semibold text-sky-300">—</span>
               </div>
-              <div class="rounded-lg bg-slate-950/90 p-3 border border-slate-800">
+              <div class="flex flex-col justify-between rounded-lg bg-slate-950/90 p-3 border border-slate-800">
                 <span class="block text-[11px] text-slate-400">Version active (@champion)</span>
                 <span id="train-active-version" class="mt-1 block font-mono font-semibold text-emerald-300">—</span>
               </div>
-              <div class="rounded-lg bg-slate-950/90 p-3 border border-slate-800">
+              <div class="flex flex-col justify-between rounded-lg bg-slate-950/90 p-3 border border-slate-800">
                 <span class="block text-[11px] text-slate-400">Run ID MLflow</span>
                 <span id="train-run-id" class="mt-1 block font-mono text-slate-300 truncate">—</span>
               </div>
@@ -672,8 +684,263 @@
               </span>
               <div id="train-metrics-grid" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2 text-xs"></div>
             </div>
+
+            <div class="flex justify-end pt-1">
+              <button type="button" onclick="switchMode('training-history')"
+                class="rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-3.5 py-1.5 text-xs font-medium text-sky-300 transition cursor-pointer">
+                Voir l'historique complet des modèles →
+              </button>
+            </div>
           </div>
         </form>
+
+        <!-- =============================================================== -->
+        <!-- MODE 5 : HISTORIQUE D'ENTRAÎNEMENT DE TOUS LES MODÈLES (MLFLOW) -->
+        <!-- =============================================================== -->
+        <div id="training-history-section" class="hidden space-y-4">
+
+          <!-- En-tête & actions -->
+          <div class="surface-subcard rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-sky-300">
+                Historique d'entraînement de tous les modèles (MLflow)
+              </h3>
+              <p id="th-meta" class="text-xs text-slate-400 mt-0.5">
+                Chargement de l'historique depuis GET /train/history...
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex rounded-lg bg-slate-950/90 p-0.5 border border-slate-800 text-xs">
+                <button id="btn-th-view-runs" type="button" onclick="setTrainingHistoryView('runs')"
+                  class="rounded-md px-2.5 py-1 font-semibold bg-sky-500 text-slate-950 transition cursor-pointer">
+                  Journal des runs
+                </button>
+                <button id="btn-th-view-models" type="button" onclick="setTrainingHistoryView('models')"
+                  class="rounded-md px-2.5 py-1 font-semibold text-slate-300 hover:text-white transition cursor-pointer">
+                  Comparatif par modèle
+                </button>
+              </div>
+              <button id="btn-th-export" type="button" onclick="exportTrainingHistoryCSV()" disabled
+                class="rounded-lg bg-slate-800/90 hover:bg-slate-700 disabled:opacity-40 border border-slate-700 px-3 py-1.5 text-xs text-slate-200 transition cursor-pointer">
+                Exporter CSV
+              </button>
+              <button type="button" onclick="loadTrainingHistory()"
+                class="rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold px-3 py-1.5 text-xs transition cursor-pointer">
+                Actualiser
+              </button>
+            </div>
+          </div>
+
+          <!-- Cartes KPI -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div class="flex flex-col justify-between surface-subcard rounded-xl p-3.5">
+              <span class="block text-[11px] text-slate-400">Entraînements suivis</span>
+              <span id="th-kpi-runs" class="mt-1 block text-lg font-bold font-mono text-white">—</span>
+              <span id="th-kpi-runs-sub" class="block text-[11px] text-slate-400 mt-0.5">—</span>
+            </div>
+            <div class="flex flex-col justify-between surface-subcard rounded-xl p-3.5">
+              <span class="block text-[11px] text-slate-400">Modèles distincts</span>
+              <span id="th-kpi-models" class="mt-1 block text-lg font-bold font-mono text-sky-300">—</span>
+              <span id="th-kpi-models-sub" class="block text-[11px] text-slate-400 mt-0.5">—</span>
+            </div>
+            <div class="flex flex-col justify-between surface-subcard rounded-xl p-3.5">
+              <span class="block text-[11px] text-slate-400">Meilleur AP CV</span>
+              <span id="th-kpi-best-ap" class="mt-1 block text-lg font-bold font-mono text-emerald-300">—</span>
+              <span id="th-kpi-best-ap-model" class="block text-[11px] text-slate-400 mt-0.5 truncate">—</span>
+            </div>
+            <div class="flex flex-col justify-between surface-subcard rounded-xl p-3.5">
+              <span class="block text-[11px] text-slate-400">Modèle actif servi</span>
+              <span id="th-kpi-champion" class="mt-1 block text-sm font-bold font-mono text-amber-300 truncate">—</span>
+              <span id="th-kpi-champion-sub" class="block text-[11px] text-slate-400 mt-0.5 truncate">—</span>
+            </div>
+          </div>
+
+          <!-- Barre de filtres & tri -->
+          <div class="surface-subcard rounded-xl p-4 space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 text-xs">
+              <div class="flex flex-col justify-between min-w-0">
+                <label for="th-filter-model" class="block text-[11px] text-slate-400 mb-1">Modèle</label>
+                <select id="th-filter-model" onchange="loadTrainingHistory()" class="w-full rounded-lg px-2.5 py-1.5 text-xs">
+                  <option value="">Tous les modèles</option>
+                </select>
+              </div>
+              <div class="flex flex-col justify-between min-w-0">
+                <label for="th-filter-family" class="block text-[11px] text-slate-400 mb-1">Famille</label>
+                <select id="th-filter-family" onchange="loadTrainingHistory()" class="w-full rounded-lg px-2.5 py-1.5 text-xs">
+                  <option value="">Toutes les familles</option>
+                </select>
+              </div>
+              <div class="flex flex-col justify-between min-w-0">
+                <label for="th-filter-source" class="block text-[11px] text-slate-400 mb-1">Origine</label>
+                <select id="th-filter-source" onchange="loadTrainingHistory()" class="w-full rounded-lg px-2.5 py-1.5 text-xs">
+                  <option value="">Toutes les origines</option>
+                </select>
+              </div>
+              <div class="flex flex-col justify-between min-w-0">
+                <label for="th-filter-experiment" class="block text-[11px] text-slate-400 mb-1">Expérience MLflow</label>
+                <select id="th-filter-experiment" onchange="loadTrainingHistory()" class="w-full rounded-lg px-2.5 py-1.5 text-xs">
+                  <option value="">Toutes les expériences</option>
+                </select>
+              </div>
+              <div class="flex flex-col justify-between min-w-0">
+                <label for="th-sort-by" class="block text-[11px] text-slate-400 mb-1">Trier par</label>
+                <select id="th-sort-by" onchange="onTrainingSortSelectChange()" class="w-full rounded-lg px-2.5 py-1.5 text-xs">
+                  <option value="date_desc" selected>Date (plus récent)</option>
+                  <option value="ap_cv_desc">AP CV (décroissant)</option>
+                  <option value="test_ap_desc">Test AP (décroissant)</option>
+                  <option value="f1_desc">F1 (décroissant)</option>
+                  <option value="duration_asc">Durée (croissante)</option>
+                </select>
+              </div>
+              <div class="flex flex-col justify-between min-w-0">
+                <label for="th-search" class="block text-[11px] text-slate-400 mb-1">Recherche rapide</label>
+                <input id="th-search" type="text" placeholder="rf, run_id, data.csv..."
+                  oninput="renderTrainingHistoryCurrentView()"
+                  class="w-full rounded-lg px-2.5 py-1.5 text-xs" />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-800/80 text-xs">
+              <label class="inline-flex items-center gap-2 text-slate-300 cursor-pointer select-none">
+                <input id="th-filter-promoted" type="checkbox" onchange="loadTrainingHistory()"
+                  class="rounded border-slate-600 bg-slate-900 text-sky-500 focus:ring-sky-500" />
+                <span>Afficher uniquement les modèles promus</span>
+              </label>
+              <button type="button" onclick="resetTrainingHistoryFilters()"
+                class="text-[11px] text-sky-400 hover:text-sky-300 font-medium cursor-pointer">
+                Réinitialiser les filtres
+              </button>
+            </div>
+          </div>
+
+          <div id="th-error" class="hidden rounded-xl bg-rose-950/50 border border-rose-500/40 px-4 py-3 text-xs text-rose-200"></div>
+
+          <!-- SOUS-VUE A : JOURNAL CHRONOLOGIQUE DE TOUS LES RUNS -->
+          <div id="th-runs-view" class="surface-subcard rounded-xl overflow-hidden">
+            <div class="px-4 py-2.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-semibold uppercase tracking-wider text-slate-400">
+                Runs d'entraînement MLflow (cliquez sur une colonne pour trier ou sur une ligne pour inspecter)
+              </span>
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="th-runs-sort-status" class="hidden inline-flex items-center gap-1.5 rounded-md bg-sky-500/15 border border-sky-400/30 px-2 py-0.5 text-[11px] text-sky-300"></span>
+                <button id="btn-reset-th-runs-sort" type="button" onclick="resetTrainingRunsSort()"
+                  class="hidden rounded-md bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-2 py-0.5 text-[11px] text-slate-200 transition cursor-pointer">
+                  Réinitialiser le tri
+                </button>
+                <span id="th-runs-count" class="text-slate-400 font-mono">0 run</span>
+              </div>
+            </div>
+            <div class="overflow-x-auto max-h-[30rem]">
+              <table class="w-full text-left border-collapse text-xs whitespace-nowrap">
+                <thead id="th-runs-head" class="bg-slate-900/95 backdrop-blur text-slate-300 sticky top-0 z-10"></thead>
+                <tbody id="th-runs-body" class="divide-y divide-slate-800/70 text-slate-200 font-mono">
+                  <tr>
+                    <td colspan="11" class="py-6 px-4 text-center text-slate-400 font-sans">
+                      Ouvrez cet onglet ou cliquez sur Actualiser pour charger l'historique MLflow.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- SOUS-VUE B : COMPARATIF AGRÉGÉ PAR MODÈLE -->
+          <div id="th-models-view" class="hidden space-y-4">
+            <!-- Graphique en barres comparatif -->
+            <div class="surface-subcard rounded-xl p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+                <h4 class="text-xs font-semibold uppercase tracking-wider text-sky-300">
+                  Classement comparatif des modèles (meilleur AP CV)
+                </h4>
+                <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-400">
+                  <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-emerald-400"></span>Arbres</span>
+                  <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-sky-400"></span>Neurones</span>
+                  <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-amber-400"></span>Linéaires</span>
+                  <span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-slate-400"></span>Autre</span>
+                </div>
+              </div>
+              <div id="th-models-chart" class="space-y-2 text-xs"></div>
+            </div>
+
+            <!-- Tableau de synthèse par modèle -->
+            <div class="surface-subcard rounded-xl overflow-hidden">
+              <div class="px-4 py-2.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                <span class="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                  Synthèse par modèle (cliquez sur une colonne pour trier)
+                </span>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span id="th-models-sort-status" class="hidden inline-flex items-center gap-1.5 rounded-md bg-sky-500/15 border border-sky-400/30 px-2 py-0.5 text-[11px] text-sky-300"></span>
+                  <button id="btn-reset-th-models-sort" type="button" onclick="resetTrainingModelsSort()"
+                    class="hidden rounded-md bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-2 py-0.5 text-[11px] text-slate-200 transition cursor-pointer">
+                    Réinitialiser le tri
+                  </button>
+                </div>
+              </div>
+              <div class="overflow-x-auto max-h-[30rem]">
+                <table class="w-full text-left border-collapse text-xs whitespace-nowrap">
+                  <thead id="th-models-head" class="bg-slate-900/95 backdrop-blur text-slate-300 sticky top-0 z-10"></thead>
+                  <tbody id="th-models-body" class="divide-y divide-slate-800/70 text-slate-200 font-mono"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANNEAU D'INSPECTION DÉTAILLÉE D'UN RUN -->
+          <div id="th-detail-panel" class="hidden surface-subcard rounded-xl p-4 space-y-4 border border-sky-500/30">
+            <div class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-800 pb-3">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h4 id="th-detail-title" class="text-sm font-bold text-white">—</h4>
+                  <span id="th-detail-badge"></span>
+                </div>
+                <p id="th-detail-subtitle" class="text-xs font-mono text-slate-400 mt-1">—</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="copySelectedTrainingRunJson()"
+                  class="rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-2.5 py-1 text-[11px] text-sky-300 transition cursor-pointer">
+                  Copier JSON du run
+                </button>
+                <button type="button" onclick="closeTrainingRunDetail()"
+                  class="rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-2.5 py-1 text-[11px] text-slate-300 transition cursor-pointer">
+                  Fermer ✕
+                </button>
+              </div>
+            </div>
+
+            <div id="th-detail-meta-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs"></div>
+
+            <div>
+              <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                Toutes les métriques MLflow enregistrées
+              </span>
+              <div id="th-detail-metrics" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2 text-xs"></div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div>
+                <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                  Paramètres d'entraînement
+                </span>
+                <div class="rounded-lg bg-slate-950/90 border border-slate-800 overflow-hidden max-h-56 overflow-y-auto">
+                  <table class="w-full text-left border-collapse text-xs">
+                    <tbody id="th-detail-params" class="divide-y divide-slate-800/70 font-mono"></tbody>
+                  </table>
+                </div>
+              </div>
+              <div>
+                <span class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                  Hyperparamètres du modèle
+                </span>
+                <div class="rounded-lg bg-slate-950/90 border border-slate-800 overflow-hidden max-h-56 overflow-y-auto">
+                  <table class="w-full text-left border-collapse text-xs">
+                    <tbody id="th-detail-hyperparams" class="divide-y divide-slate-800/70 font-mono"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
 
         <!-- =============================================================== -->
         <!-- ZONE DE SORTIE / RÉPONSE DU BACK-END PYTHON                     -->
@@ -689,22 +956,22 @@
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div class="rounded-xl bg-slate-950/90 p-3.5 border border-slate-800">
+            <div class="flex flex-col justify-between rounded-xl bg-slate-950/90 p-3.5 border border-slate-800">
               <span class="block text-[11px] text-slate-400">Classification / Statut</span>
               <span id="out-statut" class="mt-1 block text-sm sm:text-base font-bold text-sky-300">—</span>
             </div>
-            <div class="rounded-xl bg-slate-950/90 p-3.5 border border-slate-800">
+            <div class="flex flex-col justify-between rounded-xl bg-slate-950/90 p-3.5 border border-slate-800">
               <span class="block text-[11px] text-slate-400">Probabilité d'habitabilité</span>
               <span id="out-score" class="mt-1 block text-sm sm:text-base font-bold font-mono text-white">—</span>
             </div>
-            <div class="rounded-xl bg-slate-950/90 p-3.5 border border-slate-800">
+            <div class="flex flex-col justify-between rounded-xl bg-slate-950/90 p-3.5 border border-slate-800">
               <span class="block text-[11px] text-slate-400">Planète / Lot traité</span>
               <span id="out-target" class="mt-1 block text-sm sm:text-base font-semibold text-slate-200 truncate">—</span>
             </div>
           </div>
 
           <!-- Traçabilité MLflow + PostgreSQL -->
-          <div id="out-trace" class="hidden rounded-xl bg-slate-950/90 px-3.5 py-2.5 border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300 font-mono">
+          <div id="out-trace" class="hidden rounded-xl bg-slate-950/90 px-3.5 py-2.5 border border-slate-800 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11px] text-slate-300 font-mono">
             <span id="trace-model">—</span>
             <span id="trace-id">—</span>
             <span id="trace-latency">—</span>
@@ -910,12 +1177,12 @@
 
       if (scene3DEnabled) {
         canvas.style.display = "block";
-        btn.innerHTML = `<span class="h-2 w-2 rounded-full bg-sky-400"></span> Fond 3D : Actif`;
-        btn.className = "inline-flex items-center gap-1.5 rounded-full bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 px-3 py-1 text-xs font-medium text-sky-300 transition cursor-pointer";
+        btn.innerHTML = `<span class="h-2 w-2 rounded-full bg-sky-400 shrink-0"></span> Fond 3D : Actif`;
+        btn.className = "inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 px-3 text-xs font-medium text-sky-300 transition cursor-pointer";
       } else {
         canvas.style.display = "none";
-        btn.innerHTML = `<span class="h-2 w-2 rounded-full bg-slate-500"></span> Fond 3D : Masqué`;
-        btn.className = "inline-flex items-center gap-1.5 rounded-full bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-3 py-1 text-xs font-medium text-slate-300 transition cursor-pointer";
+        btn.innerHTML = `<span class="h-2 w-2 rounded-full bg-slate-500 shrink-0"></span> Fond 3D : Masqué`;
+        btn.className = "inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-3 text-xs font-medium text-slate-300 transition cursor-pointer";
       }
     }
 
@@ -950,8 +1217,19 @@
     ) ? window.location.origin : "http://localhost:8000";
 
     let currentFormattedRows = [];
+    let currentBatchApiData = null;
+    let currentFileTableMeta = { mode: null, fileName: "", sizeKb: "0.00" };
+    let fileTableSort = { key: null, dir: null };
+    let currentHistoryItems = [];
+    let historyTableSort = { key: null, dir: null };
     let historyOffset = 0;
     const HISTORY_LIMIT = 25;
+
+    let trainingHistoryData = null;
+    let trainingHistoryView = "runs";
+    let selectedTrainingRun = null;
+    let thRunsSort = { key: "started_at", dir: "desc" };
+    let thModelsSort = { key: null, dir: null };
 
     const DATA_DICTIONARY_COLUMNS = [
       { key: "planete_nom",                      rawKey: "P_NAME",               label: "Nom de la planète",                type: "str" },
@@ -1201,14 +1479,14 @@
         renderServicePill("pill-mlflow", "MLflow", services.mlflow);
 
         if (data.status === "healthy") {
-          badge.innerHTML = `<span class="h-2 w-2 rounded-full bg-emerald-400"></span> API saine (healthy)`;
-          badge.className = "inline-flex items-center gap-2 rounded-full bg-emerald-500/15 border border-emerald-400/30 px-3 py-1 text-xs font-medium text-emerald-300";
+          badge.innerHTML = `<span class="h-2 w-2 rounded-full bg-emerald-400 shrink-0"></span> API saine (healthy)`;
+          badge.className = "inline-flex h-7 items-center gap-2 whitespace-nowrap rounded-full bg-emerald-500/15 border border-emerald-400/30 px-3 text-xs font-medium text-emerald-300";
         } else if (data.status === "degraded") {
-          badge.innerHTML = `<span class="h-2 w-2 rounded-full bg-amber-400"></span> API dégradée (modèle ou service manquant)`;
-          badge.className = "inline-flex items-center gap-2 rounded-full bg-amber-500/15 border border-amber-400/30 px-3 py-1 text-xs font-medium text-amber-300";
+          badge.innerHTML = `<span class="h-2 w-2 rounded-full bg-amber-400 shrink-0"></span> API dégradée (modèle ou service manquant)`;
+          badge.className = "inline-flex h-7 items-center gap-2 whitespace-nowrap rounded-full bg-amber-500/15 border border-amber-400/30 px-3 text-xs font-medium text-amber-300";
         } else {
-          badge.innerHTML = `<span class="h-2 w-2 rounded-full bg-rose-400"></span> Dépendance indisponible (503)`;
-          badge.className = "inline-flex items-center gap-2 rounded-full bg-rose-500/15 border border-rose-400/30 px-3 py-1 text-xs font-medium text-rose-300";
+          badge.innerHTML = `<span class="h-2 w-2 rounded-full bg-rose-400 shrink-0"></span> Dépendance indisponible (503)`;
+          badge.className = "inline-flex h-7 items-center gap-2 whitespace-nowrap rounded-full bg-rose-500/15 border border-rose-400/30 px-3 text-xs font-medium text-rose-300";
         }
 
         if (data.model && data.model.loaded) {
@@ -1229,8 +1507,8 @@
           modelPill.textContent = "Modèle : aucun chargé (lancez POST /train)";
         }
       } catch (err) {
-        badge.innerHTML = `<span class="h-2 w-2 rounded-full bg-slate-500"></span> API hors ligne (${escapeHtml(baseUrl)})`;
-        badge.className = "inline-flex items-center gap-2 rounded-full bg-slate-800/90 border border-slate-700 px-3 py-1 text-xs font-medium text-slate-300";
+        badge.innerHTML = `<span class="h-2 w-2 rounded-full bg-slate-500 shrink-0"></span> API hors ligne (${escapeHtml(baseUrl)})`;
+        badge.className = "inline-flex h-7 items-center gap-2 whitespace-nowrap rounded-full bg-slate-800/90 border border-slate-700 px-3 text-xs font-medium text-slate-300";
         renderServicePill("pill-db", "PostgreSQL", "—");
         renderServicePill("pill-mlflow", "MLflow", "—");
         modelPill.className = "rounded-md bg-slate-900/90 border border-slate-800 px-2 py-0.5 text-slate-400 font-mono";
@@ -1409,30 +1687,35 @@
         manual: document.getElementById("manual-form"),
         file: document.getElementById("file-section"),
         history: document.getElementById("history-section"),
-        train: document.getElementById("train-form")
+        train: document.getElementById("train-form"),
+        "training-history": document.getElementById("training-history-section")
       };
       const tabs = {
         manual: document.getElementById("tab-manual"),
         file: document.getElementById("tab-file"),
         history: document.getElementById("tab-history"),
-        train: document.getElementById("tab-train")
+        train: document.getElementById("tab-train"),
+        "training-history": document.getElementById("tab-training-history")
       };
 
-      const activeCls = "rounded-lg py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all bg-sky-500 text-slate-950 shadow cursor-pointer";
-      const idleCls = "rounded-lg py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white cursor-pointer";
+      const activeBase = "flex items-center justify-center text-center leading-tight rounded-lg py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all bg-sky-500 text-slate-950 shadow cursor-pointer";
+      const idleBase = "flex items-center justify-center text-center leading-tight rounded-lg py-2.5 px-3 text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white cursor-pointer";
 
       Object.keys(sections).forEach(k => {
+        const extraSpan = k === "training-history" ? "col-span-2 sm:col-span-1 " : "";
         if (k === mode) {
           sections[k].classList.remove("hidden");
-          tabs[k].className = activeCls;
+          tabs[k].className = extraSpan + activeBase;
         } else {
           sections[k].classList.add("hidden");
-          tabs[k].className = idleCls;
+          tabs[k].className = extraSpan + idleBase;
         }
       });
 
       if (mode === "history") {
         loadInferences(historyOffset);
+      } else if (mode === "training-history") {
+        loadTrainingHistory();
       }
     }
 
@@ -1659,7 +1942,191 @@
       });
     }
 
+    // =========================================================================
+    // 6.1. MOTEUR DE TRI INTERACTIF DES TABLEAUX
+    // =========================================================================
+    const BATCH_TABLE_COLUMNS = [
+      { key: "row_index",        label: "#",            type: "num", alignRight: true,  getValue: r => r.row_index },
+      { key: "planete_nom",      label: "Planète",      type: "str", alignRight: false, getValue: r => r.planete_nom },
+      { key: "etoile_nom",       label: "Étoile",       type: "str", alignRight: false, getValue: r => r.etoile_nom },
+      { key: "prediction_label", label: "Prédiction",   type: "str", alignRight: false, getValue: r => r.prediction_label },
+      { key: "probability",      label: "Probabilité",  type: "num", alignRight: true,  getValue: r => r.probability },
+      { key: "status",           label: "Statut",       type: "str", alignRight: false, getValue: r => r.status === "success" ? "success" : `error : ${r.error || ""}` },
+      { key: "inference_id",     label: "ID inférence", type: "str", alignRight: false, getValue: r => r.inference_id }
+    ];
+
+    const HISTORY_TABLE_COLUMNS = [
+      { key: "created_at",  label: "Horodatage",   type: "date", alignRight: false, getValue: r => r.created_at },
+      { key: "planete_nom", label: "Planète",      type: "str",  alignRight: false, getValue: r => (r.input_data && r.input_data.planete_nom) || null },
+      { key: "prediction",  label: "Prédiction",   type: "num",  alignRight: false, getValue: r => r.prediction },
+      { key: "probability", label: "Probabilité",  type: "num",  alignRight: true,  getValue: r => r.probability },
+      { key: "model",       label: "Modèle",       type: "str",  alignRight: false, getValue: r => `@${r.model_alias || "champion"} v${r.model_version ?? ""}` },
+      { key: "status",      label: "Statut",       type: "str",  alignRight: false, getValue: r => r.status },
+      { key: "latency_ms",  label: "Latence",      type: "num",  alignRight: true,  getValue: r => r.latency_ms },
+      { key: "id",          label: "ID inférence", type: "str",  alignRight: false, getValue: r => r.id }
+    ];
+
+    function getFormattedTableColumns() {
+      return [
+        {
+          key: "_prediction",
+          label: "Prédiction API",
+          type: "prediction",
+          alignRight: false,
+          getValue: r => ({
+            status: r._status,
+            probability: r._probability,
+            label: r._statut
+          })
+        },
+        ...DATA_DICTIONARY_COLUMNS.map(col => ({
+          key: col.key,
+          label: col.label,
+          type: (col.type === "num" || col.type === "binary" || col.type === "int_cat") ? "num" : "str",
+          alignRight: col.type === "num" || col.type === "binary" || col.type === "int_cat",
+          getValue: r => r[col.key]
+        }))
+      ];
+    }
+
+    function toggleSortState(state, key) {
+      if (state.key !== key) {
+        return { key, dir: "asc" };
+      }
+      if (state.dir === "asc") {
+        return { key, dir: "desc" };
+      }
+      return { key: null, dir: null };
+    }
+
+    function isEmptySortValue(val, type) {
+      if (val === null || val === undefined || val === "") return true;
+      if (type === "num") {
+        const n = Number(val);
+        return Number.isNaN(n) || !Number.isFinite(n);
+      }
+      if (type === "date") {
+        return Number.isNaN(Date.parse(val));
+      }
+      if (type === "prediction") {
+        return !val || val.status === "error" || (val.probability === null && !val.label);
+      }
+      return false;
+    }
+
+    function compareSortValues(a, b, type) {
+      if (type === "num") {
+        return Number(a) - Number(b);
+      }
+      if (type === "date") {
+        return Date.parse(a) - Date.parse(b);
+      }
+      if (type === "prediction") {
+        const aProb = a.probability !== null && a.probability !== undefined && !Number.isNaN(Number(a.probability))
+          ? Number(a.probability)
+          : null;
+        const bProb = b.probability !== null && b.probability !== undefined && !Number.isNaN(Number(b.probability))
+          ? Number(b.probability)
+          : null;
+        if (aProb !== null && bProb !== null && aProb !== bProb) {
+          return aProb - bProb;
+        }
+        if (aProb !== null && bProb === null) return -1;
+        if (aProb === null && bProb !== null) return 1;
+        return String(a.label || "").localeCompare(String(b.label || ""), "fr", { numeric: true, sensitivity: "base" });
+      }
+      return String(a).localeCompare(String(b), "fr", { numeric: true, sensitivity: "base" });
+    }
+
+    function sortRowsBySpec(rows, sortState, columns) {
+      if (!Array.isArray(rows)) return [];
+      if (!sortState || !sortState.key || !sortState.dir) {
+        return [...rows];
+      }
+      const col = columns.find(c => c.key === sortState.key);
+      if (!col) return [...rows];
+
+      const factor = sortState.dir === "desc" ? -1 : 1;
+      return rows
+        .map((row, idx) => ({ row, idx, val: col.getValue(row) }))
+        .sort((a, b) => {
+          const aEmpty = isEmptySortValue(a.val, col.type);
+          const bEmpty = isEmptySortValue(b.val, col.type);
+          if (aEmpty && bEmpty) return a.idx - b.idx;
+          if (aEmpty) return 1;
+          if (bEmpty) return -1;
+          const cmp = compareSortValues(a.val, b.val, col.type);
+          if (cmp !== 0) return cmp * factor;
+          return a.idx - b.idx;
+        })
+        .map(item => item.row);
+    }
+
+    function buildSortableHeaderRowHtml(columns, sortState, handlerName) {
+      const cells = columns.map(col => {
+        const isActive = sortState && sortState.key === col.key && sortState.dir;
+        const dir = isActive ? sortState.dir : null;
+        const ariaSort = dir === "asc" ? "ascending" : (dir === "desc" ? "descending" : "none");
+        const icon = dir === "asc" ? "▲" : (dir === "desc" ? "▼" : "⇅");
+        const alignCls = col.alignRight ? "text-right" : "text-left";
+        const btnAlignCls = col.alignRight ? "sort-th-btn--right" : "";
+        const safeKey = escapeHtml(col.key);
+        const safeLabel = escapeHtml(col.label);
+        return `<th scope="col" aria-sort="${ariaSort}" class="py-2.5 px-3 font-semibold border-b border-slate-800 align-middle ${alignCls}">
+          <button type="button" class="sort-th-btn ${btnAlignCls}" data-sort-dir="${dir || "none"}" title="Trier par ${safeLabel}" onclick="${handlerName}('${safeKey}')">
+            <span>${safeLabel}</span>
+            <span class="sort-indicator" aria-hidden="true">${icon}</span>
+          </button>
+        </th>`;
+      }).join("");
+      return `<tr>${cells}</tr>`;
+    }
+
+    function updateSortStatusUI(statusElId, resetBtnId, sortState, columns) {
+      const statusEl = document.getElementById(statusElId);
+      const resetBtn = document.getElementById(resetBtnId);
+      if (!statusEl || !resetBtn) return;
+
+      if (!sortState || !sortState.key || !sortState.dir) {
+        statusEl.classList.add("hidden");
+        statusEl.textContent = "";
+        resetBtn.classList.add("hidden");
+        return;
+      }
+
+      const col = columns.find(c => c.key === sortState.key);
+      const label = col ? col.label : sortState.key;
+      const arrow = sortState.dir === "asc" ? "↑" : "↓";
+      statusEl.textContent = `Tri : ${label} ${arrow}`;
+      statusEl.classList.remove("hidden");
+      resetBtn.classList.remove("hidden");
+    }
+
+    function getSortedFormattedRows() {
+      return sortRowsBySpec(currentFormattedRows, fileTableSort, getFormattedTableColumns());
+    }
+
+    function sortFileTable(colKey) {
+      fileTableSort = toggleSortState(fileTableSort, colKey);
+      if (currentFileTableMeta.mode === "batch" && currentBatchApiData) {
+        renderBatchApiTable(currentBatchApiData, currentFileTableMeta.sizeKb);
+      } else if (currentFileTableMeta.mode === "formatted") {
+        renderTable(currentFormattedRows, currentFileTableMeta.fileName, currentFileTableMeta.sizeKb, false);
+      }
+    }
+
+    function resetFileTableSort() {
+      fileTableSort = { key: null, dir: null };
+      if (currentFileTableMeta.mode === "batch" && currentBatchApiData) {
+        renderBatchApiTable(currentBatchApiData, currentFileTableMeta.sizeKb);
+      } else if (currentFileTableMeta.mode === "formatted") {
+        renderTable(currentFormattedRows, currentFileTableMeta.fileName, currentFileTableMeta.sizeKb, false);
+      }
+    }
+
     function renderBatchApiTable(apiData, sizeKb) {
+      currentBatchApiData = apiData;
+      currentFileTableMeta = { mode: "batch", fileName: "", sizeKb };
       const results = apiData.results || [];
       document.getElementById("file-meta-text").textContent =
         `${apiData.total_rows} ligne(s) • ${apiData.succeeded} validée(s), ${apiData.failed} erreur(s) • ${sizeKb} Ko`;
@@ -1675,34 +2142,29 @@
       tbody.innerHTML = "";
       if (!results.length) {
         tableWrapper.classList.add("hidden");
+        updateSortStatusUI("table-sort-status", "btn-reset-file-sort", null, BATCH_TABLE_COLUMNS);
         return;
       }
       tableWrapper.classList.remove("hidden");
 
-      thead.innerHTML = `<tr>
-        <th class="py-2.5 px-3 font-semibold border-b border-slate-800 text-right">#</th>
-        <th class="py-2.5 px-3 font-semibold border-b border-slate-800">Planète</th>
-        <th class="py-2.5 px-3 font-semibold border-b border-slate-800">Étoile</th>
-        <th class="py-2.5 px-3 font-semibold border-b border-slate-800">Prédiction</th>
-        <th class="py-2.5 px-3 font-semibold border-b border-slate-800 text-right">Probabilité</th>
-        <th class="py-2.5 px-3 font-semibold border-b border-slate-800">Statut</th>
-        <th class="py-2.5 px-3 font-semibold border-b border-slate-800">ID inférence</th>
-      </tr>`;
+      thead.innerHTML = buildSortableHeaderRowHtml(BATCH_TABLE_COLUMNS, fileTableSort, "sortFileTable");
+      updateSortStatusUI("table-sort-status", "btn-reset-file-sort", fileTableSort, BATCH_TABLE_COLUMNS);
 
-      results.slice(0, 200).forEach(item => {
+      const sortedResults = sortRowsBySpec(results, fileTableSort, BATCH_TABLE_COLUMNS);
+      sortedResults.slice(0, 200).forEach(item => {
         const tr = document.createElement("tr");
         tr.className = "hover:bg-slate-900/80 transition";
         const predClass = item.prediction === 1 ? "text-emerald-300" : "text-slate-200";
         const statusTxt = item.status === "success" ? "success" : `error : ${item.error || ""}`;
         const statusCls = item.status === "success" ? "text-emerald-300" : "text-rose-300";
         tr.innerHTML = `
-          <td class="py-2 px-3 text-right text-slate-400">${item.row_index}</td>
-          <td class="py-2 px-3 font-sans font-medium text-white">${escapeHtml(item.planete_nom || "—")}</td>
-          <td class="py-2 px-3 font-sans text-slate-300">${escapeHtml(item.etoile_nom || "—")}</td>
-          <td class="py-2 px-3 font-sans ${predClass}">${escapeHtml(item.prediction_label || "—")}</td>
-          <td class="py-2 px-3 text-right">${escapeHtml(item.probability !== null && item.probability !== undefined ? formatPercent(item.probability) : "—")}</td>
-          <td class="py-2 px-3 font-sans ${statusCls}">${escapeHtml(statusTxt)}</td>
-          <td class="py-2 px-3 text-slate-400">${escapeHtml(item.inference_id || "—")}</td>
+          <td class="py-2 px-3 align-middle text-right text-slate-400">${item.row_index}</td>
+          <td class="py-2 px-3 align-middle font-sans font-medium text-white">${escapeHtml(item.planete_nom || "—")}</td>
+          <td class="py-2 px-3 align-middle font-sans text-slate-300">${escapeHtml(item.etoile_nom || "—")}</td>
+          <td class="py-2 px-3 align-middle font-sans ${predClass}">${escapeHtml(item.prediction_label || "—")}</td>
+          <td class="py-2 px-3 align-middle text-right">${escapeHtml(item.probability !== null && item.probability !== undefined ? formatPercent(item.probability) : "—")}</td>
+          <td class="py-2 px-3 align-middle font-sans ${statusCls}">${escapeHtml(statusTxt)}</td>
+          <td class="py-2 px-3 align-middle text-slate-400">${escapeHtml(item.inference_id || "—")}</td>
         `;
         tbody.appendChild(tr);
       });
@@ -1710,6 +2172,8 @@
 
     async function processUploadedFile(file) {
       clearOutputError();
+      fileTableSort = { key: null, dir: null };
+      currentBatchApiData = null;
       const ext = file.name.split(".").pop().toLowerCase();
       const sizeKb = formatCentiStr(file.size / 1024);
 
@@ -1806,6 +2270,7 @@
     }
 
     function renderTable(rows, fileName, sizeKb, updateJsonPreview = false) {
+      currentFileTableMeta = { mode: "formatted", fileName, sizeKb };
       document.getElementById("file-meta-text").textContent =
         `${rows.length} ligne(s) chargée(s) • ${sizeKb} Ko`;
       document.getElementById("table-title").textContent = "Aperçu & résultats (25 colonnes du dictionnaire + prédiction)";
@@ -1814,6 +2279,7 @@
       const thead = document.getElementById("table-head");
       const tbody = document.getElementById("table-body");
       const exportBtn = document.getElementById("btn-export-csv");
+      const columns = getFormattedTableColumns();
 
       document.getElementById("table-count").textContent = `${rows.length} ligne(s)`;
       thead.innerHTML = "";
@@ -1822,28 +2288,18 @@
       if (rows.length === 0) {
         tableWrapper.classList.add("hidden");
         exportBtn.classList.add("hidden");
+        updateSortStatusUI("table-sort-status", "btn-reset-file-sort", null, columns);
         return;
       }
 
       tableWrapper.classList.remove("hidden");
       exportBtn.classList.remove("hidden");
 
-      const headerRow = document.createElement("tr");
-      const statusTh = document.createElement("th");
-      statusTh.className = "py-2.5 px-3 font-semibold border-b border-slate-800";
-      statusTh.textContent = "Prédiction API";
-      headerRow.appendChild(statusTh);
+      thead.innerHTML = buildSortableHeaderRowHtml(columns, fileTableSort, "sortFileTable");
+      updateSortStatusUI("table-sort-status", "btn-reset-file-sort", fileTableSort, columns);
 
-      DATA_DICTIONARY_COLUMNS.forEach(col => {
-        const th = document.createElement("th");
-        const alignClass = col.type === "num" || col.type === "binary" || col.type === "int_cat" ? "text-right" : "";
-        th.className = `py-2.5 px-3 font-semibold border-b border-slate-800 ${alignClass}`;
-        th.textContent = col.label;
-        headerRow.appendChild(th);
-      });
-      thead.appendChild(headerRow);
-
-      rows.slice(0, 200).forEach(row => {
+      const sortedRows = sortRowsBySpec(rows, fileTableSort, columns);
+      sortedRows.slice(0, 200).forEach(row => {
         const tr = document.createElement("tr");
         tr.className = "hover:bg-slate-900/80 transition";
 
@@ -1855,19 +2311,19 @@
           const val = row[col.key];
           if (val === null || val === undefined || val === "") {
             const align = col.type === "num" || col.type === "binary" || col.type === "int_cat" ? "text-right" : "";
-            return `<td class="py-2 px-3 text-slate-500 ${align}">—</td>`;
+            return `<td class="py-2 px-3 align-middle text-slate-500 ${align}">—</td>`;
           }
           if (col.type === "num") {
-            return `<td class="py-2 px-3 text-right">${escapeHtml(formatNumericStr(val))}</td>`;
+            return `<td class="py-2 px-3 align-middle text-right">${escapeHtml(formatNumericStr(val))}</td>`;
           }
           if (col.type === "binary" || col.type === "int_cat") {
-            return `<td class="py-2 px-3 text-right">${escapeHtml(val)}</td>`;
+            return `<td class="py-2 px-3 align-middle text-right">${escapeHtml(val)}</td>`;
           }
           const primaryStyle = idx === 0 ? "font-sans font-medium text-white" : "font-sans text-slate-200";
-          return `<td class="py-2 px-3 ${primaryStyle}">${escapeHtml(val)}</td>`;
+          return `<td class="py-2 px-3 align-middle ${primaryStyle}">${escapeHtml(val)}</td>`;
         }).join("");
 
-        tr.innerHTML = `<td class="py-2 px-3 font-sans text-xs ${statusCls}">${escapeHtml(row._statut)}</td>${cellsHtml}`;
+        tr.innerHTML = `<td class="py-2 px-3 align-middle font-sans text-xs ${statusCls}">${escapeHtml(row._statut)}</td>${cellsHtml}`;
         tbody.appendChild(tr);
       });
 
@@ -1886,10 +2342,11 @@
 
     function exportFormattedCSV() {
       if (!currentFormattedRows.length) return;
+      const rowsToExport = getSortedFormattedRows();
       const headers = [...DATA_DICTIONARY_COLUMNS.map(col => col.key), "prediction_api", "probabilite_api"];
       const lines = [headers.join(",")];
 
-      currentFormattedRows.forEach(r => {
+      rowsToExport.forEach(r => {
         const values = DATA_DICTIONARY_COLUMNS.map(col => {
           const val = r[col.key];
           if (val === null || val === undefined || val === "") return "";
@@ -1916,6 +2373,57 @@
     // =========================================================================
     // 7. HISTORIQUE POSTGRESQL (GET /inferences)
     // =========================================================================
+    function renderHistoryHeader() {
+      const thead = document.getElementById("history-head");
+      if (!thead) return;
+      thead.innerHTML = buildSortableHeaderRowHtml(HISTORY_TABLE_COLUMNS, historyTableSort, "sortHistoryTable");
+      updateSortStatusUI("history-sort-status", "btn-reset-history-sort", historyTableSort, HISTORY_TABLE_COLUMNS);
+    }
+
+    function sortHistoryTable(colKey) {
+      historyTableSort = toggleSortState(historyTableSort, colKey);
+      renderHistoryTable();
+    }
+
+    function resetHistoryTableSort() {
+      historyTableSort = { key: null, dir: null };
+      renderHistoryTable();
+    }
+
+    function renderHistoryTable() {
+      renderHistoryHeader();
+      const tbody = document.getElementById("history-body");
+      if (!tbody) return;
+
+      if (!currentHistoryItems.length) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-6 px-4 text-center text-slate-400 font-sans">Aucune inférence enregistrée pour le moment.</td></tr>`;
+        return;
+      }
+
+      const sortedItems = sortRowsBySpec(currentHistoryItems, historyTableSort, HISTORY_TABLE_COLUMNS);
+      tbody.innerHTML = sortedItems.map(rec => {
+        const input = rec.input_data || {};
+        const planet = input.planete_nom || "—";
+        const predTxt = rec.prediction === 1
+          ? "Potentiellement habitable (1)"
+          : (rec.prediction === 0 ? "Non habitable (0)" : "—");
+        const predCls = rec.prediction === 1 ? "text-emerald-300 font-semibold" : "text-slate-200";
+        const statusCls = rec.status === "success" ? "text-emerald-300" : "text-rose-300";
+        const latencyTxt = rec.latency_ms !== null && rec.latency_ms !== undefined ? `${Number(rec.latency_ms).toFixed(2)} ms` : "—";
+        const modelTxt = `@${rec.model_alias || "champion"} v${rec.model_version}`;
+        return `<tr class="hover:bg-slate-900/80 transition">
+          <td class="py-2 px-3 align-middle text-slate-300">${escapeHtml(formatTimestamp(rec.created_at))}</td>
+          <td class="py-2 px-3 align-middle font-sans font-medium text-white">${escapeHtml(planet)}</td>
+          <td class="py-2 px-3 align-middle font-sans ${predCls}">${escapeHtml(predTxt)}</td>
+          <td class="py-2 px-3 align-middle text-right">${escapeHtml(formatPercent(rec.probability))}</td>
+          <td class="py-2 px-3 align-middle text-sky-300">${escapeHtml(modelTxt)}</td>
+          <td class="py-2 px-3 align-middle ${statusCls}">${escapeHtml(rec.status)}</td>
+          <td class="py-2 px-3 align-middle text-right text-slate-300">${escapeHtml(latencyTxt)}</td>
+          <td class="py-2 px-3 align-middle text-slate-400">${escapeHtml(rec.id)}</td>
+        </tr>`;
+      }).join("");
+    }
+
     async function loadInferences(offset = 0) {
       const baseUrl = getApiBaseUrl();
       const errBox = document.getElementById("history-error");
@@ -1926,6 +2434,7 @@
 
       errBox.classList.add("hidden");
       historyOffset = Math.max(0, offset);
+      renderHistoryHeader();
 
       try {
         const resp = await fetch(`${baseUrl}/inferences?limit=${HISTORY_LIMIT}&offset=${historyOffset}`);
@@ -1934,6 +2443,7 @@
           errBox.textContent = `[${resp.status} ${errData.error_code}] ${errData.message}`;
           errBox.classList.remove("hidden");
           metaEl.textContent = "PostgreSQL indisponible ou non configuré.";
+          currentHistoryItems = [];
           tbody.innerHTML = "";
           prevBtn.disabled = true;
           nextBtn.disabled = true;
@@ -1950,32 +2460,8 @@
         prevBtn.disabled = historyOffset <= 0;
         nextBtn.disabled = historyOffset + HISTORY_LIMIT >= total;
 
-        if (!items.length) {
-          tbody.innerHTML = `<tr><td colspan="8" class="py-6 px-4 text-center text-slate-400 font-sans">Aucune inférence enregistrée pour le moment.</td></tr>`;
-          return;
-        }
-
-        tbody.innerHTML = items.map(rec => {
-          const input = rec.input_data || {};
-          const planet = input.planete_nom || "—";
-          const predTxt = rec.prediction === 1
-            ? "Potentiellement habitable (1)"
-            : (rec.prediction === 0 ? "Non habitable (0)" : "—");
-          const predCls = rec.prediction === 1 ? "text-emerald-300 font-semibold" : "text-slate-200";
-          const statusCls = rec.status === "success" ? "text-emerald-300" : "text-rose-300";
-          const latencyTxt = rec.latency_ms !== null && rec.latency_ms !== undefined ? `${Number(rec.latency_ms).toFixed(2)} ms` : "—";
-          const modelTxt = `@${rec.model_alias || "champion"} v${rec.model_version}`;
-          return `<tr class="hover:bg-slate-900/80 transition">
-            <td class="py-2 px-3 text-slate-300">${escapeHtml(formatTimestamp(rec.created_at))}</td>
-            <td class="py-2 px-3 font-sans font-medium text-white">${escapeHtml(planet)}</td>
-            <td class="py-2 px-3 font-sans ${predCls}">${escapeHtml(predTxt)}</td>
-            <td class="py-2 px-3 text-right">${escapeHtml(formatPercent(rec.probability))}</td>
-            <td class="py-2 px-3 text-sky-300">${escapeHtml(modelTxt)}</td>
-            <td class="py-2 px-3 ${statusCls}">${escapeHtml(rec.status)}</td>
-            <td class="py-2 px-3 text-right text-slate-300">${escapeHtml(latencyTxt)}</td>
-            <td class="py-2 px-3 text-slate-400">${escapeHtml(rec.id)}</td>
-          </tr>`;
-        }).join("");
+        currentHistoryItems = items;
+        renderHistoryTable();
       } catch (err) {
         errBox.textContent = `Impossible de contacter ${baseUrl}/inferences.`;
         errBox.classList.remove("hidden");
@@ -2052,6 +2538,7 @@
         document.getElementById("out-json-title").textContent = "Réponse JSON (POST /train) :";
         document.getElementById("out-json").textContent = JSON.stringify(d, null, 2);
         showToast(d.message);
+        trainingHistoryData = null;
       } catch (err) {
         showToast(`Impossible de contacter ${baseUrl}/train.`);
       } finally {
@@ -2066,8 +2553,8 @@
       const badge = document.getElementById("train-status-badge");
       badge.textContent = d.promoted ? "PROMU" : "REFUSÉ";
       badge.className = d.promoted
-        ? "rounded-full bg-emerald-500/20 border border-emerald-400/40 px-3 py-1 text-xs font-bold uppercase text-emerald-300"
-        : "rounded-full bg-amber-500/20 border border-amber-400/40 px-3 py-1 text-xs font-bold uppercase text-amber-300";
+        ? "shrink-0 rounded-full bg-emerald-500/20 border border-emerald-400/40 px-3 py-1 text-xs font-bold uppercase text-emerald-300"
+        : "shrink-0 rounded-full bg-amber-500/20 border border-amber-400/40 px-3 py-1 text-xs font-bold uppercase text-amber-300";
 
       document.getElementById("train-message").textContent = d.message;
       document.getElementById("train-duration").textContent = `${d.duration_s} s`;
@@ -2089,11 +2576,594 @@
       card.classList.remove("hidden");
     }
 
+    // =========================================================================
+    // 9. HISTORIQUE D'ENTRAÎNEMENT DE TOUS LES MODÈLES (GET /train/history)
+    // =========================================================================
+    const TH_RUNS_COLUMNS = [
+      { key: "started_at",  label: "Date",          type: "date", alignRight: false, getValue: r => r.started_at },
+      { key: "model",       label: "Modèle",        type: "str",  alignRight: false, getValue: r => r.model_id || r.run_name || r.run_id },
+      { key: "feature_set", label: "Variables",     type: "str",  alignRight: false, getValue: r => r.feature_set },
+      { key: "source",      label: "Origine / Exp.", type: "str", alignRight: false, getValue: r => `${sourceLabel(r.source)} ${r.experiment_name || ""}`.trim() },
+      { key: "status",      label: "Statut",        type: "str",  alignRight: false, getValue: r => r.is_active_champion ? "0_actif" : (r.promoted === true ? "1_promu" : (r.promoted === false ? "2_refuse" : (r.run_kind || r.status || ""))) },
+      { key: "ap_cv",       label: "AP CV",         type: "num",  alignRight: true,  getValue: r => r.ap_cv },
+      { key: "test_ap",     label: "Test AP",       type: "num",  alignRight: true,  getValue: r => r.test_ap },
+      { key: "f1",          label: "F1",            type: "num",  alignRight: true,  getValue: r => (r.f1 !== null && r.f1 !== undefined ? r.f1 : r.test_f1) },
+      { key: "roc_auc",     label: "ROC-AUC",       type: "num",  alignRight: true,  getValue: r => (r.roc_auc !== null && r.roc_auc !== undefined ? r.roc_auc : r.test_roc_auc) },
+      { key: "duration_s",  label: "Durée",         type: "num",  alignRight: true,  getValue: r => r.duration_s }
+    ];
+
+    const TH_MODELS_COLUMNS = [
+      { key: "model_id",       label: "Modèle",           type: "str",  alignRight: false, getValue: m => m.model_id },
+      { key: "family",         label: "Famille",          type: "str",  alignRight: false, getValue: m => m.family },
+      { key: "feature_set",    label: "Variables",        type: "str",  alignRight: false, getValue: m => m.feature_set },
+      { key: "runs_count",     label: "Runs",             type: "num",  alignRight: true,  getValue: m => m.runs_count },
+      { key: "promoted_count", label: "Promus",           type: "num",  alignRight: true,  getValue: m => m.promoted_count },
+      { key: "best_ap_cv",     label: "Meilleur AP CV",   type: "num",  alignRight: true,  getValue: m => m.best_ap_cv },
+      { key: "best_test_ap",   label: "Meilleur Test AP", type: "num",  alignRight: true,  getValue: m => m.best_test_ap },
+      { key: "best_f1",        label: "Meilleur F1",      type: "num",  alignRight: true,  getValue: m => m.best_f1 },
+      { key: "latest_run_at",  label: "Dernier run",      type: "date", alignRight: false, getValue: m => m.latest_run_at }
+    ];
+
+    const TH_SORT_PRESETS = {
+      date_desc:    { key: "started_at", dir: "desc" },
+      ap_cv_desc:   { key: "ap_cv",      dir: "desc" },
+      test_ap_desc: { key: "test_ap",    dir: "desc" },
+      f1_desc:      { key: "f1",         dir: "desc" },
+      duration_asc: { key: "duration_s", dir: "asc" }
+    };
+
+    function buildSortableHeaderRowWithActionHtml(columns, sortState, handlerName, actionLabel = "Action") {
+      const inner = buildSortableHeaderRowHtml(columns, sortState, handlerName)
+        .replace(/^<tr>/, "")
+        .replace(/<\/tr>$/, "");
+      return `<tr>${inner}<th scope="col" class="py-2.5 px-3 font-semibold border-b border-slate-800 align-middle text-right">${escapeHtml(actionLabel)}</th></tr>`;
+    }
+
+    function renderTrainingRunsHeader() {
+      const thead = document.getElementById("th-runs-head");
+      if (!thead) return;
+      thead.innerHTML = buildSortableHeaderRowWithActionHtml(TH_RUNS_COLUMNS, thRunsSort, "sortTrainingRunsTable");
+      updateSortStatusUI("th-runs-sort-status", "btn-reset-th-runs-sort", thRunsSort, TH_RUNS_COLUMNS);
+    }
+
+    function renderTrainingModelsHeader() {
+      const thead = document.getElementById("th-models-head");
+      if (!thead) return;
+      thead.innerHTML = buildSortableHeaderRowWithActionHtml(TH_MODELS_COLUMNS, thModelsSort, "sortTrainingModelsTable");
+      updateSortStatusUI("th-models-sort-status", "btn-reset-th-models-sort", thModelsSort, TH_MODELS_COLUMNS);
+    }
+
+    function syncTrainingSortSelectFromState() {
+      const sel = document.getElementById("th-sort-by");
+      if (!sel) return;
+      const match = Object.entries(TH_SORT_PRESETS).find(([, spec]) =>
+        thRunsSort && thRunsSort.key === spec.key && thRunsSort.dir === spec.dir
+      );
+      if (match) sel.value = match[0];
+    }
+
+    function onTrainingSortSelectChange() {
+      const val = document.getElementById("th-sort-by").value || "date_desc";
+      const preset = TH_SORT_PRESETS[val] || TH_SORT_PRESETS.date_desc;
+      thRunsSort = { ...preset };
+      renderTrainingHistoryCurrentView();
+    }
+
+    function sortTrainingRunsTable(colKey) {
+      thRunsSort = toggleSortState(thRunsSort, colKey);
+      syncTrainingSortSelectFromState();
+      renderTrainingHistoryCurrentView();
+    }
+
+    function resetTrainingRunsSort() {
+      thRunsSort = { key: "started_at", dir: "desc" };
+      syncTrainingSortSelectFromState();
+      renderTrainingHistoryCurrentView();
+    }
+
+    function sortTrainingModelsTable(colKey) {
+      thModelsSort = toggleSortState(thModelsSort, colKey);
+      renderTrainingHistoryCurrentView();
+    }
+
+    function resetTrainingModelsSort() {
+      thModelsSort = { key: null, dir: null };
+      renderTrainingHistoryCurrentView();
+    }
+    function formatMetric4(val) {
+      if (val === null || val === undefined || Number.isNaN(Number(val))) return "—";
+      return Number(val).toFixed(4);
+    }
+
+    function formatDuration(seconds) {
+      if (seconds === null || seconds === undefined || Number.isNaN(Number(seconds))) return "—";
+      const s = Number(seconds);
+      if (s < 1) return `${Math.round(s * 1000)} ms`;
+      if (s < 60) return `${s.toFixed(2)} s`;
+      const mins = Math.floor(s / 60);
+      const rem = (s % 60).toFixed(1);
+      return `${mins}m ${rem}s`;
+    }
+
+    function familyBadgeHtml(family) {
+      if (!family) return `<span class="text-slate-500">—</span>`;
+      const styles = {
+        arbres: "bg-emerald-500/15 text-emerald-300 border-emerald-400/30",
+        neurones: "bg-sky-500/15 text-sky-300 border-sky-400/30",
+        lineaires: "bg-amber-500/15 text-amber-300 border-amber-400/30"
+      };
+      const cls = styles[family] || "bg-slate-800 text-slate-300 border-slate-700";
+      return `<span class="inline-block rounded-md border px-1.5 py-0.5 text-[10px] font-sans font-medium ${cls}">${escapeHtml(family)}</span>`;
+    }
+
+    function familyBarColor(family) {
+      if (family === "arbres") return "bg-emerald-400";
+      if (family === "neurones") return "bg-sky-400";
+      if (family === "lineaires") return "bg-amber-400";
+      return "bg-slate-400";
+    }
+
+    function sourceLabel(source) {
+      const labels = {
+        api_train: "API /train",
+        notebook_08: "Notebook 08",
+        mlflow: "MLflow"
+      };
+      return labels[source] || source || "—";
+    }
+
+    function runStatusBadgeHtml(run) {
+      if (run.is_active_champion) {
+        const ver = run.registered_version ? ` v${run.registered_version}` : "";
+        return `<span class="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 px-2 py-0.5 text-[10px] font-sans font-bold text-emerald-300">★ Actif${escapeHtml(ver)}</span>`;
+      }
+      if (run.status && run.status !== "FINISHED") {
+        return `<span class="inline-block rounded-full bg-rose-500/20 border border-rose-400/40 px-2 py-0.5 text-[10px] font-sans font-semibold text-rose-300">${escapeHtml(run.status)}</span>`;
+      }
+      if (run.promoted === true) {
+        const ver = run.registered_version ? ` v${run.registered_version}` : "";
+        return `<span class="inline-block rounded-full bg-sky-500/20 border border-sky-400/40 px-2 py-0.5 text-[10px] font-sans font-semibold text-sky-300">Promu${escapeHtml(ver)}</span>`;
+      }
+      if (run.promoted === false) {
+        return `<span class="inline-block rounded-full bg-amber-500/15 border border-amber-400/40 px-2 py-0.5 text-[10px] font-sans font-semibold text-amber-300">Refusé</span>`;
+      }
+      if (run.run_kind === "final") {
+        return `<span class="inline-block rounded-full bg-violet-500/20 border border-violet-400/40 px-2 py-0.5 text-[10px] font-sans font-semibold text-violet-300">Final NB08</span>`;
+      }
+      if (run.run_kind === "variant") {
+        return `<span class="inline-block rounded-full bg-slate-800 border border-slate-700 px-2 py-0.5 text-[10px] font-sans font-medium text-slate-300">Variante NB08</span>`;
+      }
+      return `<span class="inline-block rounded-full bg-slate-800 border border-slate-700 px-2 py-0.5 text-[10px] font-sans text-slate-300">${escapeHtml(run.status || "FINISHED")}</span>`;
+    }
+
+    function syncSelectOptions(selectId, values, defaultLabel, labelFn = (v) => v) {
+      const sel = document.getElementById(selectId);
+      if (!sel) return;
+      const current = sel.value;
+      sel.innerHTML = `<option value="">${escapeHtml(defaultLabel)}</option>` +
+        (values || []).map(v => `<option value="${escapeHtml(v)}">${escapeHtml(labelFn(v))}</option>`).join("");
+      if (current && (values || []).includes(current)) {
+        sel.value = current;
+      }
+    }
+
+    function setTrainingHistoryView(view) {
+      trainingHistoryView = view === "models" ? "models" : "runs";
+      const runsView = document.getElementById("th-runs-view");
+      const modelsView = document.getElementById("th-models-view");
+      const btnRuns = document.getElementById("btn-th-view-runs");
+      const btnModels = document.getElementById("btn-th-view-models");
+
+      const activeBtn = "rounded-md px-2.5 py-1 font-semibold bg-sky-500 text-slate-950 transition cursor-pointer";
+      const idleBtn = "rounded-md px-2.5 py-1 font-semibold text-slate-300 hover:text-white transition cursor-pointer";
+
+      if (trainingHistoryView === "models") {
+        runsView.classList.add("hidden");
+        modelsView.classList.remove("hidden");
+        btnRuns.className = idleBtn;
+        btnModels.className = activeBtn;
+      } else {
+        modelsView.classList.add("hidden");
+        runsView.classList.remove("hidden");
+        btnRuns.className = activeBtn;
+        btnModels.className = idleBtn;
+      }
+      renderTrainingHistoryCurrentView();
+    }
+
+    function resetTrainingHistoryFilters() {
+      ["th-filter-model", "th-filter-family", "th-filter-source", "th-filter-experiment", "th-search"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+      const promotedCb = document.getElementById("th-filter-promoted");
+      if (promotedCb) promotedCb.checked = false;
+      const sortEl = document.getElementById("th-sort-by");
+      if (sortEl) sortEl.value = "date_desc";
+      thRunsSort = { key: "started_at", dir: "desc" };
+      thModelsSort = { key: null, dir: null };
+      closeTrainingRunDetail();
+      loadTrainingHistory();
+    }
+
+    function filterHistoryToModel(modelId) {
+      const sel = document.getElementById("th-filter-model");
+      const hasOption = sel && Array.from(sel.options).some(opt => opt.value === modelId);
+      if (hasOption) {
+        sel.value = modelId;
+        setTrainingHistoryView("runs");
+        loadTrainingHistory();
+      } else {
+        const search = document.getElementById("th-search");
+        if (search) search.value = modelId;
+        setTrainingHistoryView("runs");
+        renderTrainingHistoryCurrentView();
+      }
+    }
+
+    async function loadTrainingHistory() {
+      const baseUrl = getApiBaseUrl();
+      const errBox = document.getElementById("th-error");
+      const metaEl = document.getElementById("th-meta");
+      const exportBtn = document.getElementById("btn-th-export");
+
+      errBox.classList.add("hidden");
+
+      const params = new URLSearchParams({ limit: "500", offset: "0" });
+      const modelVal = document.getElementById("th-filter-model").value;
+      const familyVal = document.getElementById("th-filter-family").value;
+      const sourceVal = document.getElementById("th-filter-source").value;
+      const expVal = document.getElementById("th-filter-experiment").value;
+      const promotedOnly = document.getElementById("th-filter-promoted").checked;
+
+      if (modelVal) params.set("model_id", modelVal);
+      if (familyVal) params.set("family", familyVal);
+      if (sourceVal) params.set("source", sourceVal);
+      if (expVal) params.set("experiment_name", expVal);
+      if (promotedOnly) params.set("promoted_only", "true");
+
+      try {
+        const resp = await fetch(`${baseUrl}/train/history?${params.toString()}`);
+        if (!resp.ok) {
+          const errData = await parseErrorResponse(resp);
+          errBox.textContent = `[${resp.status} ${errData.error_code}] ${errData.message}`;
+          errBox.classList.remove("hidden");
+          metaEl.textContent = "MLflow indisponible ou non configuré.";
+          trainingHistoryData = null;
+          exportBtn.disabled = true;
+          document.getElementById("th-runs-body").innerHTML = "";
+          document.getElementById("th-models-body").innerHTML = "";
+          document.getElementById("th-models-chart").innerHTML = "";
+          return;
+        }
+
+        const data = await resp.json();
+        trainingHistoryData = data;
+        exportBtn.disabled = !(data.items && data.items.length > 0);
+
+        syncSelectOptions("th-filter-model", data.available_models, "Tous les modèles");
+        syncSelectOptions("th-filter-family", data.available_families, "Toutes les familles");
+        syncSelectOptions("th-filter-source", data.available_sources, "Toutes les origines", sourceLabel);
+        syncSelectOptions("th-filter-experiment", data.experiments, "Toutes les expériences");
+
+        updateTrainingHistoryKpis(data);
+        renderTrainingHistoryCurrentView();
+      } catch (err) {
+        errBox.textContent = `Impossible de contacter ${baseUrl}/train/history.`;
+        errBox.classList.remove("hidden");
+        metaEl.textContent = "API hors ligne.";
+        exportBtn.disabled = true;
+      }
+    }
+
+    function updateTrainingHistoryKpis(data) {
+      const items = data.items || [];
+      const summaries = data.models_summary || [];
+      const promotedCount = items.filter(r => r.promoted === true).length;
+
+      document.getElementById("th-meta").textContent =
+        `${data.total} run(s) affiché(s) sur ${data.total_all_runs} au total • ${(data.experiments || []).length} expérience(s) MLflow`;
+
+      document.getElementById("th-kpi-runs").textContent = String(data.total);
+      document.getElementById("th-kpi-runs-sub").textContent =
+        `${promotedCount} promu(s) • ${data.total_all_runs} au total`;
+
+      document.getElementById("th-kpi-models").textContent = String(summaries.length);
+      document.getElementById("th-kpi-models-sub").textContent =
+        (data.available_families || []).length ? `Familles : ${data.available_families.join(", ")}` : "Aucune famille détectée";
+
+      const bestByAp = summaries.find(m => m.best_ap_cv !== null && m.best_ap_cv !== undefined);
+      if (bestByAp) {
+        document.getElementById("th-kpi-best-ap").textContent = Number(bestByAp.best_ap_cv).toFixed(4);
+        document.getElementById("th-kpi-best-ap-model").textContent =
+          `${bestByAp.model_id}${bestByAp.model_label ? " — " + bestByAp.model_label : ""}`;
+      } else {
+        document.getElementById("th-kpi-best-ap").textContent = "—";
+        document.getElementById("th-kpi-best-ap-model").textContent = "Aucune métrique AP CV";
+      }
+
+      if (data.active_model_version) {
+        document.getElementById("th-kpi-champion").textContent = `@${data.active_model_alias} v${data.active_model_version}`;
+        document.getElementById("th-kpi-champion-sub").textContent =
+          data.active_run_id ? `Run ${data.active_run_id.slice(0, 10)}…` : data.active_model_name;
+      } else {
+        document.getElementById("th-kpi-champion").textContent = "Aucun modèle actif";
+        document.getElementById("th-kpi-champion-sub").textContent = "Lancez POST /train";
+      }
+    }
+
+    function getDisplayedTrainingRuns() {
+      if (!trainingHistoryData || !Array.isArray(trainingHistoryData.items)) return [];
+      const query = (document.getElementById("th-search").value || "").trim().toLowerCase();
+
+      let rows = trainingHistoryData.items.slice();
+      if (query) {
+        rows = rows.filter(r => {
+          const hay = [
+            r.run_id, r.run_name, r.model_id, r.model_label, r.family,
+            r.feature_set, r.source, r.experiment_name, r.dataset_name
+          ].filter(Boolean).join(" ").toLowerCase();
+          return hay.includes(query);
+        });
+      }
+
+      const activeSort = (thRunsSort && thRunsSort.key && thRunsSort.dir)
+        ? thRunsSort
+        : { key: "started_at", dir: "desc" };
+      return sortRowsBySpec(rows, activeSort, TH_RUNS_COLUMNS);
+    }
+
+    function renderTrainingHistoryCurrentView() {
+      renderTrainingRunsHeader();
+      renderTrainingModelsHeader();
+      if (!trainingHistoryData) return;
+      renderTrainingRunsTable(getDisplayedTrainingRuns());
+      renderModelsComparisonView(trainingHistoryData.models_summary || []);
+    }
+
+    function renderTrainingRunsTable(runs) {
+      const tbody = document.getElementById("th-runs-body");
+      document.getElementById("th-runs-count").textContent = `${runs.length} run(s)`;
+
+      if (!runs.length) {
+        tbody.innerHTML = `<tr><td colspan="11" class="py-6 px-4 text-center text-slate-400 font-sans">Aucun entraînement ne correspond aux filtres sélectionnés.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = runs.map(run => {
+        const isSelected = selectedTrainingRun && selectedTrainingRun.run_id === run.run_id;
+        const rowHighlight = run.is_active_champion
+          ? "bg-emerald-500/5 hover:bg-emerald-500/10"
+          : (isSelected ? "bg-sky-500/10 hover:bg-sky-500/15" : "hover:bg-slate-900/80");
+
+        const modelPrimary = run.model_id || run.run_name || run.run_id.slice(0, 8);
+        const modelSub = run.model_label ? `<span class="block text-[10px] font-sans text-slate-400 truncate max-w-[14rem]">${escapeHtml(run.model_label)}</span>` : "";
+
+        const apCvCell = run.ap_cv !== null && run.ap_cv !== undefined
+          ? `<span class="font-semibold text-white">${Number(run.ap_cv).toFixed(4)}</span>` +
+            (run.ap_cv_std !== null && run.ap_cv_std !== undefined ? `<span class="block text-[10px] text-slate-400">± ${Number(run.ap_cv_std).toFixed(4)}</span>` : "")
+          : `<span class="text-slate-500">—</span>`;
+
+        const f1Val = run.f1 !== null && run.f1 !== undefined ? run.f1 : run.test_f1;
+        const rocVal = run.roc_auc !== null && run.roc_auc !== undefined ? run.roc_auc : run.test_roc_auc;
+
+        return `<tr class="${rowHighlight} transition cursor-pointer" data-run-id="${escapeHtml(run.run_id)}" onclick="openTrainingRunDetail(this.dataset.runId)">
+          <td class="py-2 px-3 text-slate-300">${escapeHtml(formatTimestamp(run.started_at))}</td>
+          <td class="py-2 px-3">
+            <div class="flex items-center gap-1.5">
+              <span class="font-semibold text-white">${escapeHtml(modelPrimary)}</span>
+              ${familyBadgeHtml(run.family)}
+            </div>
+            ${modelSub}
+          </td>
+          <td class="py-2 px-3 text-slate-300">${escapeHtml(run.feature_set || "—")}</td>
+          <td class="py-2 px-3 font-sans">
+            <span class="text-slate-200">${escapeHtml(sourceLabel(run.source))}</span>
+            <span class="block text-[10px] font-mono text-slate-400">${escapeHtml(run.experiment_name)}</span>
+          </td>
+          <td class="py-2 px-3">${runStatusBadgeHtml(run)}</td>
+          <td class="py-2 px-3 text-right">${apCvCell}</td>
+          <td class="py-2 px-3 text-right ${run.test_ap !== null && run.test_ap !== undefined ? "text-sky-300 font-semibold" : "text-slate-500"}">${escapeHtml(formatMetric4(run.test_ap))}</td>
+          <td class="py-2 px-3 text-right text-slate-200">${escapeHtml(formatMetric4(f1Val))}</td>
+          <td class="py-2 px-3 text-right text-slate-200">${escapeHtml(formatMetric4(rocVal))}</td>
+          <td class="py-2 px-3 text-right text-slate-400">${escapeHtml(formatDuration(run.duration_s))}</td>
+          <td class="py-2 px-3 text-right">
+            <button type="button" data-run-id="${escapeHtml(run.run_id)}" onclick="event.stopPropagation(); openTrainingRunDetail(this.dataset.runId)"
+              class="rounded-md bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-2 py-1 text-[11px] font-sans text-sky-300 transition cursor-pointer">
+              Détails
+            </button>
+          </td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderModelsComparisonView(summaries) {
+      const chartEl = document.getElementById("th-models-chart");
+      const tbody = document.getElementById("th-models-body");
+
+      const query = (document.getElementById("th-search").value || "").trim().toLowerCase();
+      const filtered = query
+        ? summaries.filter(m => [m.model_id, m.model_label, m.family, m.feature_set].filter(Boolean).join(" ").toLowerCase().includes(query))
+        : summaries;
+
+      if (!filtered.length) {
+        chartEl.innerHTML = `<p class="text-slate-400 py-3 text-center">Aucun modèle à comparer.</p>`;
+        tbody.innerHTML = `<tr><td colspan="10" class="py-6 px-4 text-center text-slate-400 font-sans">Aucun modèle trouvé.</td></tr>`;
+        return;
+      }
+
+      chartEl.innerHTML = filtered.map(m => {
+        const score = m.best_ap_cv !== null && m.best_ap_cv !== undefined ? Number(m.best_ap_cv) : (m.best_test_ap !== null && m.best_test_ap !== undefined ? Number(m.best_test_ap) : null);
+        const pct = score !== null ? Math.max(2, Math.min(100, score * 100)) : 0;
+        const barColor = familyBarColor(m.family);
+        const champTag = m.has_active_champion
+          ? `<span class="ml-1.5 rounded bg-emerald-500/20 border border-emerald-400/40 px-1.5 py-0.5 text-[10px] font-sans font-bold text-emerald-300">★ Actif</span>`
+          : "";
+        return `<div class="grid grid-cols-12 items-center gap-2 py-1 hover:bg-slate-900/60 rounded-lg px-2 transition cursor-pointer"
+          data-model-id="${escapeHtml(m.model_id)}" onclick="filterHistoryToModel(this.dataset.modelId)">
+          <div class="col-span-5 sm:col-span-4 truncate">
+            <span class="font-mono font-semibold text-white">${escapeHtml(m.model_id)}</span>${champTag}
+            ${m.model_label ? `<span class="hidden sm:inline text-[11px] text-slate-400 ml-1">(${escapeHtml(m.model_label)})</span>` : ""}
+          </div>
+          <div class="col-span-5 sm:col-span-6">
+            <div class="h-2.5 w-full rounded-full bg-slate-900 border border-slate-800 overflow-hidden">
+              <div class="h-full rounded-full ${barColor}" style="width: ${pct.toFixed(1)}%"></div>
+            </div>
+          </div>
+          <div class="col-span-2 text-right font-mono font-semibold ${score !== null ? "text-slate-100" : "text-slate-500"}">
+            ${score !== null ? score.toFixed(4) : "—"}
+          </div>
+        </div>`;
+      }).join("");
+
+      const sortedSummaries = sortRowsBySpec(filtered, thModelsSort, TH_MODELS_COLUMNS);
+      tbody.innerHTML = sortedSummaries.map(m => {
+        const champBadge = m.has_active_champion
+          ? `<span class="ml-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 px-1.5 py-0.5 text-[10px] font-sans font-bold text-emerald-300">★</span>`
+          : "";
+        return `<tr class="hover:bg-slate-900/80 transition">
+          <td class="py-2 px-3 align-middle">
+            <span class="font-semibold text-white">${escapeHtml(m.model_id)}</span>${champBadge}
+            ${m.model_label ? `<span class="block text-[10px] font-sans text-slate-400">${escapeHtml(m.model_label)}</span>` : ""}
+          </td>
+          <td class="py-2 px-3 align-middle">${familyBadgeHtml(m.family)}</td>
+          <td class="py-2 px-3 align-middle text-slate-300">${escapeHtml(m.feature_set || "—")}</td>
+          <td class="py-2 px-3 align-middle text-right text-slate-200">${m.runs_count}</td>
+          <td class="py-2 px-3 align-middle text-right ${m.promoted_count > 0 ? "text-emerald-300 font-semibold" : "text-slate-400"}">${m.promoted_count}</td>
+          <td class="py-2 px-3 align-middle text-right font-semibold text-white">${escapeHtml(formatMetric4(m.best_ap_cv))}</td>
+          <td class="py-2 px-3 align-middle text-right text-sky-300">${escapeHtml(formatMetric4(m.best_test_ap))}</td>
+          <td class="py-2 px-3 align-middle text-right text-slate-200">${escapeHtml(formatMetric4(m.best_f1))}</td>
+          <td class="py-2 px-3 align-middle text-slate-400">${escapeHtml(formatTimestamp(m.latest_run_at))}</td>
+          <td class="py-2 px-3 align-middle text-right">
+            <button type="button" data-model-id="${escapeHtml(m.model_id)}" onclick="filterHistoryToModel(this.dataset.modelId)"
+              class="rounded-md bg-slate-800/90 hover:bg-slate-700 border border-slate-700 px-2 py-1 text-[11px] font-sans text-sky-300 transition cursor-pointer">
+              Voir ses runs
+            </button>
+          </td>
+        </tr>`;
+      }).join("");
+    }
+
+    function openTrainingRunDetail(runId) {
+      if (!trainingHistoryData || !Array.isArray(trainingHistoryData.items)) return;
+      const run = trainingHistoryData.items.find(r => r.run_id === runId);
+      if (!run) return;
+      selectedTrainingRun = run;
+
+      const panel = document.getElementById("th-detail-panel");
+      document.getElementById("th-detail-title").textContent =
+        `${run.model_id || run.run_name || run.run_id.slice(0, 8)}${run.model_label ? " — " + run.model_label : ""}`;
+      document.getElementById("th-detail-badge").innerHTML = runStatusBadgeHtml(run);
+      document.getElementById("th-detail-subtitle").textContent =
+        `Run ID : ${run.run_id} • Nom : ${run.run_name || "—"} • Expérience : ${run.experiment_name}`;
+
+      const metaCards = [
+        { label: "Début / Durée", value: `${formatTimestamp(run.started_at)} (${formatDuration(run.duration_s)})` },
+        { label: "Origine / Jeu de données", value: `${sourceLabel(run.source)}${run.dataset_name ? " • " + run.dataset_name : ""}` },
+        { label: "Seuil de décision / Promotion", value: `${formatMetric4(run.decision_threshold)} / ${run.promotion_threshold !== null && run.promotion_threshold !== undefined ? Number(run.promotion_threshold).toFixed(4) : "—"}` },
+        { label: "Registry & Alias", value: run.registered_version ? `v${run.registered_version}${run.model_aliases && run.model_aliases.length ? " (@" + run.model_aliases.join(", @") + ")" : ""}` : "Non enregistré" }
+      ];
+      document.getElementById("th-detail-meta-grid").innerHTML = metaCards.map(c => `
+        <div class="rounded-lg bg-slate-950/90 p-2.5 border border-slate-800">
+          <span class="block text-[10px] text-slate-400 uppercase">${escapeHtml(c.label)}</span>
+          <span class="mt-0.5 block font-mono text-slate-100 break-words">${escapeHtml(c.value)}</span>
+        </div>
+      `).join("");
+
+      const metricsEntries = Object.entries(run.metrics || {}).sort(([a], [b]) => a.localeCompare(b));
+      document.getElementById("th-detail-metrics").innerHTML = metricsEntries.length
+        ? metricsEntries.map(([k, v]) => `
+            <div class="rounded-lg bg-slate-950/90 p-2.5 border border-slate-800">
+              <span class="block text-[10px] text-slate-400 truncate" title="${escapeHtml(k)}">${escapeHtml(k)}</span>
+              <span class="mt-0.5 block font-mono font-semibold text-slate-100">${Number(v).toFixed(4)}</span>
+            </div>
+          `).join("")
+        : `<p class="col-span-full text-slate-400">Aucune métrique enregistrée.</p>`;
+
+      const renderKvRows = (obj, emptyText) => {
+        const entries = Object.entries(obj || {});
+        if (!entries.length) {
+          return `<tr><td class="py-3 px-3 text-slate-400 font-sans">${escapeHtml(emptyText)}</td></tr>`;
+        }
+        return entries.map(([k, v]) => `
+          <tr class="hover:bg-slate-900/60">
+            <td class="py-1.5 px-3 text-slate-400 align-top whitespace-nowrap">${escapeHtml(k)}</td>
+            <td class="py-1.5 px-3 text-slate-100 break-all">${escapeHtml(v)}</td>
+          </tr>
+        `).join("");
+      };
+
+      document.getElementById("th-detail-params").innerHTML = renderKvRows(run.params, "Aucun paramètre enregistré.");
+      document.getElementById("th-detail-hyperparams").innerHTML = renderKvRows(run.hyperparameters, "Aucun hyperparamètre enregistré.");
+
+      panel.classList.remove("hidden");
+      renderTrainingRunsTable(getDisplayedTrainingRuns());
+      panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function closeTrainingRunDetail() {
+      selectedTrainingRun = null;
+      const panel = document.getElementById("th-detail-panel");
+      if (panel) panel.classList.add("hidden");
+      if (trainingHistoryData) {
+        renderTrainingRunsTable(getDisplayedTrainingRuns());
+      }
+    }
+
+    function copySelectedTrainingRunJson() {
+      if (!selectedTrainingRun) return;
+      const text = JSON.stringify(selectedTrainingRun, null, 2);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast("JSON du run copié dans le presse-papiers."));
+        return;
+      }
+      const tempArea = document.createElement("textarea");
+      tempArea.value = text;
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      document.execCommand("copy");
+      document.body.removeChild(tempArea);
+      showToast("JSON du run copié dans le presse-papiers.");
+    }
+
+    function exportTrainingHistoryCSV() {
+      const runs = getDisplayedTrainingRuns();
+      if (!runs.length) return;
+      const headers = [
+        "started_at", "run_id", "run_name", "experiment_name", "source", "run_kind",
+        "model_id", "model_label", "family", "feature_set", "status", "promoted",
+        "registered_version", "is_active_champion", "ap_cv", "ap_cv_std",
+        "test_ap", "f1", "roc_auc", "precision", "recall", "decision_threshold", "duration_s"
+      ];
+      const csvCell = (val) => {
+        if (val === null || val === undefined) return "";
+        const s = String(val);
+        return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      };
+      const lines = [headers.join(",")];
+      runs.forEach(r => {
+        lines.push(headers.map(h => csvCell(r[h])).join(","));
+      });
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "historique_entrainements_eve.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Export CSV généré (${runs.length} run(s)).`);
+    }
+
     window.addEventListener("DOMContentLoaded", () => {
       const urlInput = document.getElementById("api-url-input");
       if (urlInput) {
         urlInput.value = DEFAULT_API_BASE_URL;
       }
+      renderHistoryHeader();
+      renderTrainingRunsHeader();
+      renderTrainingModelsHeader();
       initScene3D();
       checkApiHealth();
     });
